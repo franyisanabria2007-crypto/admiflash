@@ -25,7 +25,7 @@
     window.PRODUCTOS_BASE = window.PRODUCTOS_BASE || {};
     window.productos = window.productos || {};
   </script>
-  <!-- Catálogo sincronizado desde PocketBase (catalogo_flash) -->
+  <script src="./productos.js" onerror="console.warn('productos.js no encontrado en servidor, usando catálogo embebido y PocketBase.')"></script>
 
   <script>
     tailwind.config = {
@@ -1212,28 +1212,9 @@
 
   <!-- ================= LÓGICA DE SINCRONIZACIÓN POCKETBASE (CHOFER <-> ADMIN <-> CLIENTE) ================= -->
   <script>
-    const SAFE_STORAGE = (() => {
-      const mem = {};
-      return {
-        get(k) {
-          try { return localStorage.getItem(k); } catch (e) { return mem[k] ?? null; }
-        },
-        set(k, v) {
-          try { localStorage.setItem(k, v); } catch (e) { mem[k] = String(v); }
-        }
-      };
-    })();
-
-    const WORKER_PB_DEFAULT = 'https://tiny-math-29ef.27nirgua.workers.dev/pb';
-    let savedPbUrl = SAFE_STORAGE.get('pf_pb_url') || '';
-    if (!savedPbUrl || savedPbUrl.includes('pedidosflash.27nirgua.workers.dev')) {
-      savedPbUrl = WORKER_PB_DEFAULT;
-      SAFE_STORAGE.set('pf_pb_url', savedPbUrl);
-    }
-
-    const DEFAULT_PB_URL = savedPbUrl;
-    const DEFAULT_PB_ADMIN_EMAIL = SAFE_STORAGE.get('pf_pb_admin_email') || '';
-    const DEFAULT_PB_ADMIN_PASS = SAFE_STORAGE.get('pf_pb_admin_pass') || '';
+    const DEFAULT_PB_URL = localStorage.getItem('pf_pb_url') || 'https://tiny-math-29ef.27nirgua.workers.dev/pb';
+    const DEFAULT_PB_ADMIN_EMAIL = localStorage.getItem('pf_pb_admin_email') || '';
+    const DEFAULT_PB_ADMIN_PASS = localStorage.getItem('pf_pb_admin_pass') || '';
 
     let pb = null;
     let pbAuthListo = false;
@@ -1269,12 +1250,12 @@
       config: {
         pb_admin_email: DEFAULT_PB_ADMIN_EMAIL,
         pb_admin_pass: DEFAULT_PB_ADMIN_PASS,
-        whatsapp_admin: SAFE_STORAGE.get('pf_admin_ws') || '04141596653',
-        auto_abrir_ws: SAFE_STORAGE.get('pf_auto_ws') === 'true',
-        clave_admin: SAFE_STORAGE.get('pf_clave_admin') || 'admin2026',
-        pm_banco: SAFE_STORAGE.get('pf_pm_banco') || 'Banesco (0134)',
-        pm_telefono: SAFE_STORAGE.get('pf_pm_tel') || '04141596653',
-        pm_cedula: SAFE_STORAGE.get('pf_pm_ci') || 'V-28123456'
+        whatsapp_admin: localStorage.getItem('pf_admin_ws') || '04141596653',
+        auto_abrir_ws: localStorage.getItem('pf_auto_ws') === 'true',
+        clave_admin: localStorage.getItem('pf_clave_admin') || 'admin2026',
+        pm_banco: localStorage.getItem('pf_pm_banco') || 'Banesco (0134)',
+        pm_telefono: localStorage.getItem('pf_pm_tel') || '04141596653',
+        pm_cedula: localStorage.getItem('pf_pm_ci') || 'V-28123456'
       }
     };
 
@@ -1329,8 +1310,8 @@
 
     async function autenticarPocketBaseAuto() {
       if (!pb) return false;
-      const email = (state.config.pb_admin_email || SAFE_STORAGE.get('pf_pb_admin_email') || '').trim();
-      const pass = state.config.pb_admin_pass || SAFE_STORAGE.get('pf_pb_admin_pass') || '';
+      const email = (state.config.pb_admin_email || localStorage.getItem('pf_pb_admin_email') || '').trim();
+      const pass = state.config.pb_admin_pass || localStorage.getItem('pf_pb_admin_pass') || '';
 
       if (!email || !pass) {
         pbAuthListo = false;
@@ -1359,6 +1340,21 @@
       return false;
     }
 
+    async function getFullListSafe(collectionName, sortField = '') {
+      if (!sortField) {
+        return await ejecutarConReauthPB(() => pb.collection(collectionName).getFullList());
+      }
+      try {
+        return await ejecutarConReauthPB(() => pb.collection(collectionName).getFullList({ sort: sortField }));
+      } catch (err) {
+        const status = err && (err.status || (err.data && err.data.code));
+        if (status === 400) {
+          return await ejecutarConReauthPB(() => pb.collection(collectionName).getFullList());
+        }
+        throw err;
+      }
+    }
+
     async function ejecutarConReauthPB(fn) {
       try {
         return await fn();
@@ -1373,7 +1369,7 @@
     }
 
     async function inicializarPocketBase() {
-      const url = SAFE_STORAGE.get('pf_pb_url') || DEFAULT_PB_URL;
+      const url = localStorage.getItem('pf_pb_url') || DEFAULT_PB_URL;
       document.getElementById('cfg-pb-url').value = url;
       document.getElementById('cfg-pb-admin-email').value = state.config.pb_admin_email;
       document.getElementById('cfg-pb-admin-pass').value = state.config.pb_admin_pass;
@@ -1391,8 +1387,14 @@
 
         pb.collection('pedidos').subscribe('*', function (e) {
           manejarEventoPedidoTiempoReal(e);
-        }).catch(() => console.warn('SSE pedidos no disponible, usando polling rápido.'));
+        }).catch(() => {});
+        pb.collection('orders').subscribe('*', function (e) {
+          manejarEventoPedidoTiempoReal(e);
+        }).catch(() => {});
 
+        pb.collection('repartidores').subscribe('*', function () {
+          cargarChoferes();
+        }).catch(() => {});
         pb.collection('choferes').subscribe('*', function () {
           cargarChoferes();
         }).catch(() => {});
@@ -1438,40 +1440,39 @@
     }
 
     async function cargarPedidos(silencioso = false) {
-      try {
-        const records = await ejecutarConReauthPB(() =>
-          pb.collection('pedidos').getFullList({ sort: '-created' })
-        );
-        const anterioresIds = new Set(state.pedidos.map(p => p.id));
-        state.pedidos = records;
-        actualizarEstadoConexion(true, pbAuthListo ? 'En línea · Admin PB' : 'En línea · PocketBase');
-
-        records.forEach(p => {
-          if (!silencioso && !anterioresIds.has(p.id) && p.estado === 'pendiente' && !idsPedidosNotificados.has(p.id)) {
-            idsPedidosNotificados.add(p.id);
-            dispararAlertaNuevoPedido(p);
-          }
-          const solicitaPago = p.solicita_pago_tienda === true || p.estado_pago_tienda === 'pendiente_admin' || p.reembolso_pendiente === true;
-          if (solicitaPago && !p.pago_tienda_confirmado && !idsPagosNotificados.has(p.id)) {
-            idsPagosNotificados.add(p.id);
-            dispararAlertaPagoTienda(p);
-          }
-        });
-
-        renderizarTablaPedidos();
-        verificarPedidosSinChofer();
-      } catch (e) {
+      let records = [];
+      let encontrado = false;
+      for (const col of ['pedidos', 'orders']) {
         try {
-          const alt = await ejecutarConReauthPB(() =>
-            pb.collection('ordenes').getFullList({ sort: '-created' })
-          );
-          state.pedidos = alt;
-          renderizarTablaPedidos();
-          verificarPedidosSinChofer();
-        } catch (err2) {
-          console.warn('No se pudo leer colección pedidos/ordenes:', err2.message);
-        }
+          const res = await getFullListSafe(col, '-created');
+          if (!encontrado || res.length > 0) {
+            records = res;
+            window._coleccionPedidosActiva = col;
+            encontrado = true;
+          }
+          if (res.length > 0) break;
+        } catch (err) {}
       }
+      if (!encontrado) return;
+
+      const anterioresIds = new Set(state.pedidos.map(p => p.id));
+      state.pedidos = records;
+      actualizarEstadoConexion(true, pbAuthListo ? 'En línea · Admin PB' : 'En línea · PocketBase');
+
+      records.forEach(p => {
+        if (!silencioso && !anterioresIds.has(p.id) && p.estado === 'pendiente' && !idsPedidosNotificados.has(p.id)) {
+          idsPedidosNotificados.add(p.id);
+          dispararAlertaNuevoPedido(p);
+        }
+        const solicitaPago = p.solicita_pago_tienda === true || p.estado_pago_tienda === 'pendiente_admin' || p.reembolso_pendiente === true;
+        if (solicitaPago && !p.pago_tienda_confirmado && !idsPagosNotificados.has(p.id)) {
+          idsPagosNotificados.add(p.id);
+          dispararAlertaPagoTienda(p);
+        }
+      });
+
+      renderizarTablaPedidos();
+      verificarPedidosSinChofer();
     }
 
     function manejarEventoPedidoTiempoReal(e) {
@@ -1728,14 +1729,14 @@
         verificarPedidosSinChofer();
       }
       if (!pb) return;
-      try {
-        await ejecutarConReauthPB(() => pb.collection('pedidos').update(pedidoId, payload));
-      } catch (e) {
+      const colsOrden = window._coleccionPedidosActiva
+        ? [window._coleccionPedidosActiva, 'pedidos', 'orders'].filter((v, i, a) => a.indexOf(v) === i)
+        : ['pedidos', 'orders'];
+      for (const col of colsOrden) {
         try {
-          await ejecutarConReauthPB(() => pb.collection('ordenes').update(pedidoId, payload));
-        } catch (err2) {
-          console.warn('Error actualizando orden en PB:', err2.message);
-        }
+          await ejecutarConReauthPB(() => pb.collection(col).update(pedidoId, payload));
+          break;
+        } catch (e) {}
       }
     }
 
@@ -1991,17 +1992,17 @@
     // ================= CHOFERES: DIRECTORIO, BALANCES SEPARADOS & GPS =================
     async function cargarChoferes() {
       if (!pb) return;
-      try {
-        const records = await ejecutarConReauthPB(() =>
-          pb.collection('choferes').getFullList({ sort: '-created' })
-        );
-        state.choferes = records;
-        document.getElementById('cant-admin-choferes-badge').textContent = records.length;
-        const activosGPS = records.filter(c => c.en_linea || (c.lat && c.lng)).length;
-        document.getElementById('cant-choferes-gps-badge').textContent = activosGPS;
-        renderizarChoferesAdmin();
-      } catch (e) {
-        console.warn('Colección choferes:', e.message);
+      for (const col of ['repartidores', 'choferes']) {
+        try {
+          const records = await getFullListSafe(col, '-created');
+          window._coleccionChoferesActiva = col;
+          state.choferes = records;
+          document.getElementById('cant-admin-choferes-badge').textContent = records.length;
+          const activosGPS = records.filter(c => c.en_linea || (c.lat && c.lng)).length;
+          document.getElementById('cant-choferes-gps-badge').textContent = activosGPS;
+          renderizarChoferesAdmin();
+          return;
+        } catch (e) {}
       }
     }
 
@@ -2071,7 +2072,7 @@
         activo: true
       };
       try {
-        await ejecutarConReauthPB(() => pb.collection('choferes').create(data));
+        await ejecutarConReauthPB(() => pb.collection(window._coleccionChoferesActiva || 'repartidores').create(data));
         document.getElementById('modal-nuevo-chofer').classList.add('hidden');
         e.target.reset();
         await cargarChoferes();
@@ -2087,7 +2088,7 @@
       const nuevaGan = Number(c.balance_ganancias || 0) + Number(gananciaAdd || 0);
       const nuevoReemb = Number(c.balance_reembolsos || 0) + Number(reembolsoAdd || 0);
       try {
-        await ejecutarConReauthPB(() => pb.collection('choferes').update(choferId, {
+        await ejecutarConReauthPB(() => pb.collection(window._coleccionChoferesActiva || 'repartidores').update(choferId, {
           balance_ganancias: Number(nuevaGan.toFixed(2)),
           balance_reembolsos: Number(nuevoReemb.toFixed(2))
         }));
@@ -2098,7 +2099,7 @@
     async function liquidarBalanceChofer(choferId) {
       if (!pb) return;
       try {
-        await ejecutarConReauthPB(() => pb.collection('choferes').update(choferId, { balance_ganancias: 0, balance_reembolsos: 0 }));
+        await ejecutarConReauthPB(() => pb.collection(window._coleccionChoferesActiva || 'repartidores').update(choferId, { balance_ganancias: 0, balance_reembolsos: 0 }));
         await cargarChoferes();
         mostrarToast('Balances del chofer liquidados a $0.00', '💸');
       } catch (e) {}
@@ -2108,26 +2109,13 @@
     async function cargarClientes() {
       if (!pb) return;
       try {
-        const records = await ejecutarConReauthPB(() =>
-          pb.collection('usuarios_clientes').getFullList({ sort: '-created' })
-        );
+        const records = await getFullListSafe('usuarios_clientes', '-created');
         state.clientes = records;
         document.getElementById('cant-admin-clientes-badge').textContent = records.length;
         document.getElementById('contador-clientes-registrados').textContent = records.length;
         document.getElementById('metrica-clientes-registrados').textContent = records.length;
         renderizarClientesAdmin();
-      } catch (e) {
-        try {
-          const alt = await ejecutarConReauthPB(() =>
-            pb.collection('clientes').getFullList({ sort: '-created' })
-          );
-          state.clientes = alt;
-          document.getElementById('cant-admin-clientes-badge').textContent = alt.length;
-          document.getElementById('contador-clientes-registrados').textContent = alt.length;
-          document.getElementById('metrica-clientes-registrados').textContent = alt.length;
-          renderizarClientesAdmin();
-        } catch (err2) {}
-      }
+      } catch (e) {}
     }
 
     function filtrarClientesAdmin() {
@@ -2164,22 +2152,24 @@
     // ================= TARIFAS DE TRANSPORTE =================
     async function cargarTarifas() {
       if (!pb) return;
-      try {
-        const list = await ejecutarConReauthPB(() =>
-          pb.collection('tarifas').getFullList({ limit: 1 })
-        );
-        if (list.length > 0) {
-          const t = list[0];
-          state.tarifas = { ...state.tarifas, ...t };
-          document.getElementById('tarifa-moto-corta').value = t.moto_corta ?? 0.70;
-          document.getElementById('tarifa-moto-media').value = t.moto_media ?? 0.95;
-          document.getElementById('tarifa-moto-salon-dia').value = t.moto_salon_dia ?? 4.00;
-          document.getElementById('tarifa-moto-salon-noche').value = t.moto_salon_noche ?? 8.00;
-          document.getElementById('tarifa-incremento-500m').value = t.incremento_500m ?? 0.15;
-          document.getElementById('tarifa-comision-carrera').value = t.comision_carrera ?? 0.05;
-          document.getElementById('tarifa-carro-activo').checked = Boolean(t.carro_activo);
-        }
-      } catch (e) {}
+      for (const col of ['configuracion_tarifas', 'tarifas']) {
+        try {
+          const res = await ejecutarConReauthPB(() => pb.collection(col).getList(1, 1));
+          window._coleccionTarifasActiva = col;
+          if (res.items && res.items.length > 0) {
+            const t = res.items[0];
+            state.tarifas = { ...state.tarifas, ...t };
+            document.getElementById('tarifa-moto-corta').value = t.moto_corta ?? 0.70;
+            document.getElementById('tarifa-moto-media').value = t.moto_media ?? 0.95;
+            document.getElementById('tarifa-moto-salon-dia').value = t.moto_salon_dia ?? 4.00;
+            document.getElementById('tarifa-moto-salon-noche').value = t.moto_salon_noche ?? 8.00;
+            document.getElementById('tarifa-incremento-500m').value = t.incremento_500m ?? 0.15;
+            document.getElementById('tarifa-comision-carrera').value = t.comision_carrera ?? 0.05;
+            document.getElementById('tarifa-carro-activo').checked = Boolean(t.carro_activo);
+          }
+          return;
+        } catch (e) {}
+      }
     }
 
     async function guardarTarifasTransporteAdmin(e) {
@@ -2196,11 +2186,12 @@
       state.tarifas = { ...state.tarifas, ...payload };
 
       if (pb) {
+        const col = window._coleccionTarifasActiva || 'configuracion_tarifas';
         try {
           await ejecutarConReauthPB(async () => {
-            const list = await pb.collection('tarifas').getFullList({ limit: 1 });
-            if (list.length > 0) await pb.collection('tarifas').update(list[0].id, payload);
-            else await pb.collection('tarifas').create(payload);
+            const res = await pb.collection(col).getList(1, 1);
+            if (res.items && res.items.length > 0) await pb.collection(col).update(res.items[0].id, payload);
+            else await pb.collection(col).create(payload);
           });
         } catch (err) {
           console.warn('Error guardando tarifas en PB:', err.message);
@@ -2214,7 +2205,7 @@
       if (!pb) return;
       try {
         const records = await ejecutarConReauthPB(() =>
-          pb.collection('catalogo_flash').getFullList({ sort: 'nombre' })
+          getFullListSafe('catalogo_flash', 'nombre')
         );
         if (records.length > 0) {
           state.productos = records;
@@ -2316,22 +2307,11 @@
     async function cargarComercios() {
       if (!pb) return;
       try {
-        const records = await ejecutarConReauthPB(() =>
-          pb.collection('tiendas').getFullList({ sort: 'nombre' })
-        );
+        const records = await getFullListSafe('tiendas', 'nombre');
         state.comercios = records;
         document.getElementById('cant-admin-comercios-badge').textContent = records.length;
         renderizarComerciosAdmin();
-      } catch (e) {
-        try {
-          const alt = await ejecutarConReauthPB(() =>
-            pb.collection('comercios').getFullList({ sort: 'nombre' })
-          );
-          state.comercios = alt;
-          document.getElementById('cant-admin-comercios-badge').textContent = alt.length;
-          renderizarComerciosAdmin();
-        } catch (err2) {}
-      }
+      } catch (e) {}
     }
 
     function renderizarComerciosAdmin() {
@@ -2411,7 +2391,7 @@
       if (!pb) return;
       try {
         const records = await ejecutarConReauthPB(() =>
-          pb.collection('gastos').getFullList({ sort: '-created' })
+          getFullListSafe('gastos', '-created')
         );
         state.gastos = records;
         renderizarGastosAdmin();
@@ -2600,9 +2580,9 @@
       const adminEmail = document.getElementById('cfg-pb-admin-email').value.trim();
       const adminPass = document.getElementById('cfg-pb-admin-pass').value;
 
-      SAFE_STORAGE.set('pf_pb_url', nuevaUrl);
-      SAFE_STORAGE.set('pf_pb_admin_email', adminEmail);
-      SAFE_STORAGE.set('pf_pb_admin_pass', adminPass);
+      localStorage.setItem('pf_pb_url', nuevaUrl);
+      localStorage.setItem('pf_pb_admin_email', adminEmail);
+      localStorage.setItem('pf_pb_admin_pass', adminPass);
 
       state.config.pb_admin_email = adminEmail;
       state.config.pb_admin_pass = adminPass;
@@ -2617,8 +2597,8 @@
       const auto = document.getElementById('cfg-auto-abrir-ws').checked;
       state.config.whatsapp_admin = ws;
       state.config.auto_abrir_ws = auto;
-      SAFE_STORAGE.set('pf_admin_ws', ws);
-      SAFE_STORAGE.set('pf_auto_ws', auto);
+      localStorage.setItem('pf_admin_ws', ws);
+      localStorage.setItem('pf_auto_ws', auto);
       document.getElementById('btn-header-mi-ws').href = `https://wa.me/${formatearTelefonoWS(ws)}`;
       mostrarToast('WhatsApp del administrador actualizado', '📲');
     }
@@ -2627,15 +2607,15 @@
       e.preventDefault();
       const clave = document.getElementById('cfg-nueva-clave').value.trim();
       state.config.clave_admin = clave;
-      SAFE_STORAGE.set('pf_clave_admin', clave);
+      localStorage.setItem('pf_clave_admin', clave);
       e.target.reset();
       mostrarToast('Contraseña de administrador actualizada', '🔑');
     }
 
     function guardarDatosBancariosAdmin() {
-      SAFE_STORAGE.set('pf_pm_banco', document.getElementById('cfg-pm-banco').value.trim());
-      SAFE_STORAGE.set('pf_pm_tel', document.getElementById('cfg-pm-telefono').value.trim());
-      SAFE_STORAGE.set('pf_pm_ci', document.getElementById('cfg-pm-cedula').value.trim());
+      localStorage.setItem('pf_pm_banco', document.getElementById('cfg-pm-banco').value.trim());
+      localStorage.setItem('pf_pm_tel', document.getElementById('cfg-pm-telefono').value.trim());
+      localStorage.setItem('pf_pm_ci', document.getElementById('cfg-pm-cedula').value.trim());
       mostrarToast('Datos de Pago Móvil guardados', '💳');
     }
 
