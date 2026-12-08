@@ -25,7 +25,7 @@
     window.PRODUCTOS_BASE = window.PRODUCTOS_BASE || {};
     window.productos = window.productos || {};
   </script>
-  <script src="./productos.js" onerror="console.warn('productos.js no encontrado en servidor, usando catálogo embebido y PocketBase.')"></script>
+  <!-- Catálogo sincronizado desde PocketBase (catalogo_flash) -->
 
   <script>
     tailwind.config = {
@@ -1212,9 +1212,28 @@
 
   <!-- ================= LÓGICA DE SINCRONIZACIÓN POCKETBASE (CHOFER <-> ADMIN <-> CLIENTE) ================= -->
   <script>
-    const DEFAULT_PB_URL = localStorage.getItem('pf_pb_url') || 'https://tiny-math-29ef.27nirgua.workers.dev/pb';
-    const DEFAULT_PB_ADMIN_EMAIL = localStorage.getItem('pf_pb_admin_email') || '';
-    const DEFAULT_PB_ADMIN_PASS = localStorage.getItem('pf_pb_admin_pass') || '';
+    const SAFE_STORAGE = (() => {
+      const mem = {};
+      return {
+        get(k) {
+          try { return localStorage.getItem(k); } catch (e) { return mem[k] ?? null; }
+        },
+        set(k, v) {
+          try { localStorage.setItem(k, v); } catch (e) { mem[k] = String(v); }
+        }
+      };
+    })();
+
+    const WORKER_PB_DEFAULT = 'https://tiny-math-29ef.27nirgua.workers.dev/pb';
+    let savedPbUrl = SAFE_STORAGE.get('pf_pb_url') || '';
+    if (!savedPbUrl || savedPbUrl.includes('pedidosflash.27nirgua.workers.dev')) {
+      savedPbUrl = WORKER_PB_DEFAULT;
+      SAFE_STORAGE.set('pf_pb_url', savedPbUrl);
+    }
+
+    const DEFAULT_PB_URL = savedPbUrl;
+    const DEFAULT_PB_ADMIN_EMAIL = SAFE_STORAGE.get('pf_pb_admin_email') || '';
+    const DEFAULT_PB_ADMIN_PASS = SAFE_STORAGE.get('pf_pb_admin_pass') || '';
 
     let pb = null;
     let pbAuthListo = false;
@@ -1250,12 +1269,12 @@
       config: {
         pb_admin_email: DEFAULT_PB_ADMIN_EMAIL,
         pb_admin_pass: DEFAULT_PB_ADMIN_PASS,
-        whatsapp_admin: localStorage.getItem('pf_admin_ws') || '04141596653',
-        auto_abrir_ws: localStorage.getItem('pf_auto_ws') === 'true',
-        clave_admin: localStorage.getItem('pf_clave_admin') || 'admin2026',
-        pm_banco: localStorage.getItem('pf_pm_banco') || 'Banesco (0134)',
-        pm_telefono: localStorage.getItem('pf_pm_tel') || '04141596653',
-        pm_cedula: localStorage.getItem('pf_pm_ci') || 'V-28123456'
+        whatsapp_admin: SAFE_STORAGE.get('pf_admin_ws') || '04141596653',
+        auto_abrir_ws: SAFE_STORAGE.get('pf_auto_ws') === 'true',
+        clave_admin: SAFE_STORAGE.get('pf_clave_admin') || 'admin2026',
+        pm_banco: SAFE_STORAGE.get('pf_pm_banco') || 'Banesco (0134)',
+        pm_telefono: SAFE_STORAGE.get('pf_pm_tel') || '04141596653',
+        pm_cedula: SAFE_STORAGE.get('pf_pm_ci') || 'V-28123456'
       }
     };
 
@@ -1310,8 +1329,8 @@
 
     async function autenticarPocketBaseAuto() {
       if (!pb) return false;
-      const email = (state.config.pb_admin_email || localStorage.getItem('pf_pb_admin_email') || '').trim();
-      const pass = state.config.pb_admin_pass || localStorage.getItem('pf_pb_admin_pass') || '';
+      const email = (state.config.pb_admin_email || SAFE_STORAGE.get('pf_pb_admin_email') || '').trim();
+      const pass = state.config.pb_admin_pass || SAFE_STORAGE.get('pf_pb_admin_pass') || '';
 
       if (!email || !pass) {
         pbAuthListo = false;
@@ -1354,7 +1373,7 @@
     }
 
     async function inicializarPocketBase() {
-      const url = localStorage.getItem('pf_pb_url') || DEFAULT_PB_URL;
+      const url = SAFE_STORAGE.get('pf_pb_url') || DEFAULT_PB_URL;
       document.getElementById('cfg-pb-url').value = url;
       document.getElementById('cfg-pb-admin-email').value = state.config.pb_admin_email;
       document.getElementById('cfg-pb-admin-pass').value = state.config.pb_admin_pass;
@@ -2581,9 +2600,9 @@
       const adminEmail = document.getElementById('cfg-pb-admin-email').value.trim();
       const adminPass = document.getElementById('cfg-pb-admin-pass').value;
 
-      localStorage.setItem('pf_pb_url', nuevaUrl);
-      localStorage.setItem('pf_pb_admin_email', adminEmail);
-      localStorage.setItem('pf_pb_admin_pass', adminPass);
+      SAFE_STORAGE.set('pf_pb_url', nuevaUrl);
+      SAFE_STORAGE.set('pf_pb_admin_email', adminEmail);
+      SAFE_STORAGE.set('pf_pb_admin_pass', adminPass);
 
       state.config.pb_admin_email = adminEmail;
       state.config.pb_admin_pass = adminPass;
@@ -2598,8 +2617,8 @@
       const auto = document.getElementById('cfg-auto-abrir-ws').checked;
       state.config.whatsapp_admin = ws;
       state.config.auto_abrir_ws = auto;
-      localStorage.setItem('pf_admin_ws', ws);
-      localStorage.setItem('pf_auto_ws', auto);
+      SAFE_STORAGE.set('pf_admin_ws', ws);
+      SAFE_STORAGE.set('pf_auto_ws', auto);
       document.getElementById('btn-header-mi-ws').href = `https://wa.me/${formatearTelefonoWS(ws)}`;
       mostrarToast('WhatsApp del administrador actualizado', '📲');
     }
@@ -2608,15 +2627,15 @@
       e.preventDefault();
       const clave = document.getElementById('cfg-nueva-clave').value.trim();
       state.config.clave_admin = clave;
-      localStorage.setItem('pf_clave_admin', clave);
+      SAFE_STORAGE.set('pf_clave_admin', clave);
       e.target.reset();
       mostrarToast('Contraseña de administrador actualizada', '🔑');
     }
 
     function guardarDatosBancariosAdmin() {
-      localStorage.setItem('pf_pm_banco', document.getElementById('cfg-pm-banco').value.trim());
-      localStorage.setItem('pf_pm_tel', document.getElementById('cfg-pm-telefono').value.trim());
-      localStorage.setItem('pf_pm_ci', document.getElementById('cfg-pm-cedula').value.trim());
+      SAFE_STORAGE.set('pf_pm_banco', document.getElementById('cfg-pm-banco').value.trim());
+      SAFE_STORAGE.set('pf_pm_tel', document.getElementById('cfg-pm-telefono').value.trim());
+      SAFE_STORAGE.set('pf_pm_ci', document.getElementById('cfg-pm-cedula').value.trim());
       mostrarToast('Datos de Pago Móvil guardados', '💳');
     }
 
