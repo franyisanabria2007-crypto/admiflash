@@ -404,7 +404,7 @@
       <div class="hidden lg:flex items-center justify-between px-4 py-3 border-t border-line">
         <div class="text-xs">
           <p class="font-medium text-ink">Administrador</p>
-          <p class="text-ink-muted">PocketBase Sync</p>
+          <p id="lbl-estado-auth-pb" class="text-ink-muted">PocketBase Sync</p>
         </div>
         <button type="button" onclick="cerrarSesionAdmin()" aria-label="Cerrar sesión" title="Cerrar sesión" class="p-1.5 rounded-md text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors">
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
@@ -807,20 +807,32 @@
         <section id="sec-admin-ajustes" class="hidden">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 
-            <!-- CONEXIÓN SERVIDOR POCKETBASE -->
+            <!-- CONEXIÓN SERVIDOR POCKETBASE + AUTO LOGIN ADMIN -->
             <div class="bg-surface border border-line rounded-lg p-5 space-y-4 md:col-span-2">
               <div class="flex items-center justify-between border-b border-line pb-3">
-                <h3 class="text-sm font-semibold text-ink">Conexión Backend PocketBase (Sincronización Chofer y Cliente)</h3>
+                <h3 class="text-sm font-semibold text-ink">Conexión Backend PocketBase & Auto-Login Admin</h3>
                 <span class="text-[11px] font-mono bg-ok-soft text-ok px-2.5 py-0.5 rounded-full font-medium">Sin Firebase · 100% PocketBase</span>
               </div>
-              <form onsubmit="guardarConexionPocketBase(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs items-end">
-                <div class="sm:col-span-2">
-                  <label class="block font-medium text-ink mb-1">URL de tu Servidor PocketBase (Cloudflare Tunnel / VPS)</label>
-                  <input type="url" id="cfg-pb-url" required placeholder="https://tu-tunel.trycloudflare.com" class="w-full bg-surface border border-line-strong rounded-md px-3 py-2 text-ink font-mono focus:outline-none focus:border-ink">
+              <form onsubmit="guardarConexionPocketBase(event)" class="space-y-3 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div class="sm:col-span-3">
+                    <label class="block font-medium text-ink mb-1">URL de tu Servidor PocketBase (Cloudflare Tunnel / VPS / Worker)</label>
+                    <input type="url" id="cfg-pb-url" required placeholder="https://tu-tunel.trycloudflare.com" class="w-full bg-surface border border-line-strong rounded-md px-3 py-2 text-ink font-mono focus:outline-none focus:border-ink">
+                  </div>
+                  <div>
+                    <label class="block font-medium text-ink mb-1">Correo Admin / Superuser PocketBase</label>
+                    <input type="email" id="cfg-pb-admin-email" placeholder="admin@ejemplo.com" class="w-full bg-surface border border-line-strong rounded-md px-3 py-2 text-ink font-mono focus:outline-none focus:border-ink">
+                  </div>
+                  <div>
+                    <label class="block font-medium text-ink mb-1">Contraseña Admin PocketBase</label>
+                    <input type="password" id="cfg-pb-admin-pass" placeholder="••••••••••••" class="w-full bg-surface border border-line-strong rounded-md px-3 py-2 text-ink font-mono focus:outline-none focus:border-ink">
+                  </div>
+                  <div class="flex items-end">
+                    <button type="submit" class="w-full bg-ink hover:bg-ink-muted text-surface font-medium py-2 px-4 rounded-md transition-colors flex items-center justify-center gap-1.5">
+                      <span class="material-symbols-outlined text-[16px]">sync</span> Conectar y Autenticar
+                    </button>
+                  </div>
                 </div>
-                <button type="submit" class="w-full bg-ink hover:bg-ink-muted text-surface font-medium py-2 px-4 rounded-md transition-colors flex items-center justify-center gap-1.5">
-                  <span class="material-symbols-outlined text-[16px]">sync</span> Conectar y Reconectar
-                </button>
               </form>
               <p class="text-xs text-ink-muted">Colecciones enlazadas en tiempo real: <code class="font-mono bg-surface-subtle px-1.5 py-0.5 rounded border border-line text-ink">pedidos</code>, <code class="font-mono bg-surface-subtle px-1.5 py-0.5 rounded border border-line text-ink">choferes</code>, <code class="font-mono bg-surface-subtle px-1.5 py-0.5 rounded border border-line text-ink">clientes</code>, <code class="font-mono bg-surface-subtle px-1.5 py-0.5 rounded border border-line text-ink">catalogo_flash</code>, <code class="font-mono bg-surface-subtle px-1.5 py-0.5 rounded border border-line text-ink">comercios</code>, <code class="font-mono bg-surface-subtle px-1.5 py-0.5 rounded border border-line text-ink">tarifas</code>, <code class="font-mono bg-surface-subtle px-1.5 py-0.5 rounded border border-line text-ink">gastos</code>.</p>
             </div>
@@ -1201,7 +1213,11 @@
   <!-- ================= LÓGICA DE SINCRONIZACIÓN POCKETBASE (CHOFER <-> ADMIN <-> CLIENTE) ================= -->
   <script>
     const DEFAULT_PB_URL = localStorage.getItem('pf_pb_url') || 'https://pedidosflash.27nirgua.workers.dev';
+    const DEFAULT_PB_ADMIN_EMAIL = localStorage.getItem('pf_pb_admin_email') || '';
+    const DEFAULT_PB_ADMIN_PASS = localStorage.getItem('pf_pb_admin_pass') || '';
+
     let pb = null;
+    let pbAuthListo = false;
 
     const SECTION_TITLES = {
       pedidos: 'Historial y Órdenes',
@@ -1232,6 +1248,8 @@
         carro_activo: false
       },
       config: {
+        pb_admin_email: DEFAULT_PB_ADMIN_EMAIL,
+        pb_admin_pass: DEFAULT_PB_ADMIN_PASS,
         whatsapp_admin: localStorage.getItem('pf_admin_ws') || '04141596653',
         auto_abrir_ws: localStorage.getItem('pf_auto_ws') === 'true',
         clave_admin: localStorage.getItem('pf_clave_admin') || 'admin2026',
@@ -1275,6 +1293,7 @@
       const badge = document.getElementById('indicador-conexion-pb');
       const dot = document.getElementById('dot-conexion-pb');
       const lbl = document.getElementById('txt-conexion-pb');
+      const lblAuth = document.getElementById('lbl-estado-auth-pb');
       if (conectado) {
         badge.className = 'inline-flex items-center gap-1.5 text-xs font-medium text-ok';
         dot.className = 'w-1.5 h-1.5 rounded-full bg-ok';
@@ -1284,18 +1303,72 @@
         dot.className = 'w-1.5 h-1.5 rounded-full bg-danger';
         lbl.textContent = texto || 'Sin conexión (Local)';
       }
+      if (lblAuth) {
+        lblAuth.textContent = pbAuthListo ? 'Admin PB Autenticado' : 'PocketBase Sync';
+      }
+    }
+
+    async function autenticarPocketBaseAuto() {
+      if (!pb) return false;
+      const email = (state.config.pb_admin_email || localStorage.getItem('pf_pb_admin_email') || '').trim();
+      const pass = state.config.pb_admin_pass || localStorage.getItem('pf_pb_admin_pass') || '';
+
+      if (!email || !pass) {
+        pbAuthListo = false;
+        return false;
+      }
+
+      try {
+        if (pb.collection && typeof pb.collection === 'function') {
+          await pb.collection('_superusers').authWithPassword(email, pass);
+          pbAuthListo = Boolean(pb.authStore && pb.authStore.isValid);
+          return pbAuthListo;
+        }
+      } catch (errSuperuser) {
+        try {
+          if (pb.admins && typeof pb.admins.authWithPassword === 'function') {
+            await pb.admins.authWithPassword(email, pass);
+            pbAuthListo = Boolean(pb.authStore && pb.authStore.isValid);
+            return pbAuthListo;
+          }
+        } catch (errLegacy) {
+          console.warn('Error en login automático de PocketBase:', errLegacy.message || errSuperuser.message);
+        }
+      }
+
+      pbAuthListo = false;
+      return false;
+    }
+
+    async function ejecutarConReauthPB(fn) {
+      try {
+        return await fn();
+      } catch (err) {
+        const status = err && (err.status || (err.data && err.data.code));
+        if ((status === 401 || status === 403) && !pbAuthListo) {
+          const ok = await autenticarPocketBaseAuto();
+          if (ok) return await fn();
+        }
+        throw err;
+      }
     }
 
     async function inicializarPocketBase() {
       const url = localStorage.getItem('pf_pb_url') || DEFAULT_PB_URL;
       document.getElementById('cfg-pb-url').value = url;
+      document.getElementById('cfg-pb-admin-email').value = state.config.pb_admin_email;
+      document.getElementById('cfg-pb-admin-pass').value = state.config.pb_admin_pass;
 
       try {
         pb = new PocketBase(url);
         pb.autoCancellation(false);
 
+        const logueado = await autenticarPocketBaseAuto();
         await cargarTodosLosDatos();
-        actualizarEstadoConexion(true, 'En línea · PocketBase');
+        actualizarEstadoConexion(
+          true,
+          logueado ? 'En línea · Admin PB' : 'En línea · PocketBase'
+        );
 
         pb.collection('pedidos').subscribe('*', function (e) {
           manejarEventoPedidoTiempoReal(e);
@@ -1315,7 +1388,8 @@
         cargarRespaldoLocal();
       }
 
-      setInterval(() => {
+      clearInterval(window._pbPollTimer);
+      window._pbPollTimer = setInterval(() => {
         if (pb) cargarTodosLosDatos(true);
       }, 6000);
     }
@@ -1346,10 +1420,12 @@
 
     async function cargarPedidos(silencioso = false) {
       try {
-        const records = await pb.collection('pedidos').getFullList({ sort: '-created' });
+        const records = await ejecutarConReauthPB(() =>
+          pb.collection('pedidos').getFullList({ sort: '-created' })
+        );
         const anterioresIds = new Set(state.pedidos.map(p => p.id));
         state.pedidos = records;
-        actualizarEstadoConexion(true, 'En línea · PocketBase');
+        actualizarEstadoConexion(true, pbAuthListo ? 'En línea · Admin PB' : 'En línea · PocketBase');
 
         records.forEach(p => {
           if (!silencioso && !anterioresIds.has(p.id) && p.estado === 'pendiente' && !idsPedidosNotificados.has(p.id)) {
@@ -1367,7 +1443,9 @@
         verificarPedidosSinChofer();
       } catch (e) {
         try {
-          const alt = await pb.collection('ordenes').getFullList({ sort: '-created' });
+          const alt = await ejecutarConReauthPB(() =>
+            pb.collection('ordenes').getFullList({ sort: '-created' })
+          );
           state.pedidos = alt;
           renderizarTablaPedidos();
           verificarPedidosSinChofer();
@@ -1632,10 +1710,10 @@
       }
       if (!pb) return;
       try {
-        await pb.collection('pedidos').update(pedidoId, payload);
+        await ejecutarConReauthPB(() => pb.collection('pedidos').update(pedidoId, payload));
       } catch (e) {
         try {
-          await pb.collection('ordenes').update(pedidoId, payload);
+          await ejecutarConReauthPB(() => pb.collection('ordenes').update(pedidoId, payload));
         } catch (err2) {
           console.warn('Error actualizando orden en PB:', err2.message);
         }
@@ -1895,7 +1973,9 @@
     async function cargarChoferes() {
       if (!pb) return;
       try {
-        const records = await pb.collection('choferes').getFullList({ sort: '-created' });
+        const records = await ejecutarConReauthPB(() =>
+          pb.collection('choferes').getFullList({ sort: '-created' })
+        );
         state.choferes = records;
         document.getElementById('cant-admin-choferes-badge').textContent = records.length;
         const activosGPS = records.filter(c => c.en_linea || (c.lat && c.lng)).length;
@@ -1972,7 +2052,7 @@
         activo: true
       };
       try {
-        await pb.collection('choferes').create(data);
+        await ejecutarConReauthPB(() => pb.collection('choferes').create(data));
         document.getElementById('modal-nuevo-chofer').classList.add('hidden');
         e.target.reset();
         await cargarChoferes();
@@ -1988,10 +2068,10 @@
       const nuevaGan = Number(c.balance_ganancias || 0) + Number(gananciaAdd || 0);
       const nuevoReemb = Number(c.balance_reembolsos || 0) + Number(reembolsoAdd || 0);
       try {
-        await pb.collection('choferes').update(choferId, {
+        await ejecutarConReauthPB(() => pb.collection('choferes').update(choferId, {
           balance_ganancias: Number(nuevaGan.toFixed(2)),
           balance_reembolsos: Number(nuevoReemb.toFixed(2))
-        });
+        }));
         await cargarChoferes();
       } catch (e) {}
     }
@@ -1999,7 +2079,7 @@
     async function liquidarBalanceChofer(choferId) {
       if (!pb) return;
       try {
-        await pb.collection('choferes').update(choferId, { balance_ganancias: 0, balance_reembolsos: 0 });
+        await ejecutarConReauthPB(() => pb.collection('choferes').update(choferId, { balance_ganancias: 0, balance_reembolsos: 0 }));
         await cargarChoferes();
         mostrarToast('Balances del chofer liquidados a $0.00', '💸');
       } catch (e) {}
@@ -2009,7 +2089,9 @@
     async function cargarClientes() {
       if (!pb) return;
       try {
-        const records = await pb.collection('clientes').getFullList({ sort: '-created' });
+        const records = await ejecutarConReauthPB(() =>
+          pb.collection('clientes').getFullList({ sort: '-created' })
+        );
         state.clientes = records;
         document.getElementById('cant-admin-clientes-badge').textContent = records.length;
         document.getElementById('contador-clientes-registrados').textContent = records.length;
@@ -2017,7 +2099,9 @@
         renderizarClientesAdmin();
       } catch (e) {
         try {
-          const alt = await pb.collection('usuarios').getFullList({ sort: '-created' });
+          const alt = await ejecutarConReauthPB(() =>
+            pb.collection('usuarios').getFullList({ sort: '-created' })
+          );
           state.clientes = alt;
           document.getElementById('cant-admin-clientes-badge').textContent = alt.length;
           document.getElementById('contador-clientes-registrados').textContent = alt.length;
@@ -2062,7 +2146,9 @@
     async function cargarTarifas() {
       if (!pb) return;
       try {
-        const list = await pb.collection('tarifas').getFullList({ limit: 1 });
+        const list = await ejecutarConReauthPB(() =>
+          pb.collection('tarifas').getFullList({ limit: 1 })
+        );
         if (list.length > 0) {
           const t = list[0];
           state.tarifas = { ...state.tarifas, ...t };
@@ -2092,9 +2178,11 @@
 
       if (pb) {
         try {
-          const list = await pb.collection('tarifas').getFullList({ limit: 1 });
-          if (list.length > 0) await pb.collection('tarifas').update(list[0].id, payload);
-          else await pb.collection('tarifas').create(payload);
+          await ejecutarConReauthPB(async () => {
+            const list = await pb.collection('tarifas').getFullList({ limit: 1 });
+            if (list.length > 0) await pb.collection('tarifas').update(list[0].id, payload);
+            else await pb.collection('tarifas').create(payload);
+          });
         } catch (err) {
           console.warn('Error guardando tarifas en PB:', err.message);
         }
@@ -2106,7 +2194,9 @@
     async function cargarProductos() {
       if (!pb) return;
       try {
-        const records = await pb.collection('catalogo_flash').getFullList({ sort: 'nombre' });
+        const records = await ejecutarConReauthPB(() =>
+          pb.collection('catalogo_flash').getFullList({ sort: 'nombre' })
+        );
         if (records.length > 0) {
           state.productos = records;
         } else {
@@ -2169,7 +2259,9 @@
 
       if (pb) {
         try {
-          await pb.collection('catalogo_flash').update(prodId, { precio: nuevoPrecio, precioBase: nuevoPrecio });
+          await ejecutarConReauthPB(() =>
+            pb.collection('catalogo_flash').update(prodId, { precio: nuevoPrecio, precioBase: nuevoPrecio })
+          );
           mostrarToast('Precio actualizado en PocketBase', '🏷️');
         } catch (e) {
           mostrarToast('Precio actualizado localmente', '🏷️');
@@ -2192,7 +2284,7 @@
       };
       if (pb) {
         try {
-          await pb.collection('catalogo_flash').create(data);
+          await ejecutarConReauthPB(() => pb.collection('catalogo_flash').create(data));
           await cargarProductos();
         } catch (err) {}
       }
@@ -2205,7 +2297,9 @@
     async function cargarComercios() {
       if (!pb) return;
       try {
-        const records = await pb.collection('comercios').getFullList({ sort: 'nombre' });
+        const records = await ejecutarConReauthPB(() =>
+          pb.collection('comercios').getFullList({ sort: 'nombre' })
+        );
         state.comercios = records;
         document.getElementById('cant-admin-comercios-badge').textContent = records.length;
         renderizarComerciosAdmin();
@@ -2275,7 +2369,7 @@
       };
       if (pb) {
         try {
-          await pb.collection('comercios').create(data);
+          await ejecutarConReauthPB(() => pb.collection('comercios').create(data));
           await cargarComercios();
         } catch (err) {}
       }
@@ -2288,7 +2382,9 @@
     async function cargarGastos() {
       if (!pb) return;
       try {
-        const records = await pb.collection('gastos').getFullList({ sort: '-created' });
+        const records = await ejecutarConReauthPB(() =>
+          pb.collection('gastos').getFullList({ sort: '-created' })
+        );
         state.gastos = records;
         renderizarGastosAdmin();
       } catch (e) {}
@@ -2323,7 +2419,7 @@
       };
       if (pb) {
         try {
-          await pb.collection('gastos').create(data);
+          await ejecutarConReauthPB(() => pb.collection('gastos').create(data));
           await cargarGastos();
           actualizarMetricasGenerales();
         } catch (err) {}
@@ -2473,8 +2569,17 @@
     function guardarConexionPocketBase(e) {
       e.preventDefault();
       const nuevaUrl = document.getElementById('cfg-pb-url').value.trim().replace(/\/$/, '');
+      const adminEmail = document.getElementById('cfg-pb-admin-email').value.trim();
+      const adminPass = document.getElementById('cfg-pb-admin-pass').value;
+
       localStorage.setItem('pf_pb_url', nuevaUrl);
-      mostrarToast('Reconectando a ' + nuevaUrl, '🔌');
+      localStorage.setItem('pf_pb_admin_email', adminEmail);
+      localStorage.setItem('pf_pb_admin_pass', adminPass);
+
+      state.config.pb_admin_email = adminEmail;
+      state.config.pb_admin_pass = adminPass;
+
+      mostrarToast('Conectando y autenticando en ' + nuevaUrl, '🔌');
       inicializarPocketBase();
     }
 
