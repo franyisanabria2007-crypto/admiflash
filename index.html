@@ -817,7 +817,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div class="sm:col-span-3">
                     <label class="block font-medium text-ink mb-1">URL de tu Servidor PocketBase (Cloudflare Tunnel / VPS / Worker)</label>
-                    <input type="url" id="cfg-pb-url" required placeholder="https://tu-tunel.trycloudflare.com" class="w-full bg-surface border border-line-strong rounded-md px-3 py-2 text-ink font-mono focus:outline-none focus:border-ink">
+                    <input type="url" id="cfg-pb-url" required placeholder="https://tiny-math-29ef.27nirgua.workers.dev/pb" class="w-full bg-surface border border-line-strong rounded-md px-3 py-2 text-ink font-mono focus:outline-none focus:border-ink">
                   </div>
                   <div>
                     <label class="block font-medium text-ink mb-1">Correo Admin / Superuser PocketBase</label>
@@ -834,7 +834,7 @@
                   </div>
                 </div>
               </form>
-              <p class="text-xs text-ink-muted">Colecciones enlazadas en tiempo real: <code class="font-mono bg-surface-subtle px-1.5 py-0.5 rounded border border-line text-ink">pedidos</code>, <code class="font-mono bg-surface-subtle px-1.5 py-0.5 rounded border border-line text-ink">choferes</code>, <code class="font-mono bg-surface-subtle px-1.5 py-0.5 rounded border border-line text-ink">clientes</code>, <code class="font-mono bg-surface-subtle px-1.5 py-0.5 rounded border border-line text-ink">catalogo_flash</code>, <code class="font-mono bg-surface-subtle px-1.5 py-0.5 rounded border border-line text-ink">comercios</code>, <code class="font-mono bg-surface-subtle px-1.5 py-0.5 rounded border border-line text-ink">tarifas</code>, <code class="font-mono bg-surface-subtle px-1.5 py-0.5 rounded border border-line text-ink">gastos</code>.</p>
+              <p class="text-xs text-ink-muted">Colecciones enlazadas en tiempo real: <code class="font-mono bg-surface-subtle px-1.5 py-0.5 rounded border border-line text-ink">pedidos</code>, <code class="font-mono bg-surface-subtle px-1.5 py-0.5 rounded border border-line text-ink">choferes</code>, <code class="font-mono bg-surface-subtle px-1.5 py-0.5 rounded border border-line text-ink">usuarios_clientes</code>, <code class="font-mono bg-surface-subtle px-1.5 py-0.5 rounded border border-line text-ink">catalogo_flash</code>, <code class="font-mono bg-surface-subtle px-1.5 py-0.5 rounded border border-line text-ink">tiendas</code>, <code class="font-mono bg-surface-subtle px-1.5 py-0.5 rounded border border-line text-ink">tarifas</code>, <code class="font-mono bg-surface-subtle px-1.5 py-0.5 rounded border border-line text-ink">gastos</code>.</p>
             </div>
 
             <!-- AJUSTES WHATSAPP ADMIN -->
@@ -1212,7 +1212,7 @@
 
   <!-- ================= LÓGICA DE SINCRONIZACIÓN POCKETBASE (CHOFER <-> ADMIN <-> CLIENTE) ================= -->
   <script>
-    const DEFAULT_PB_URL = localStorage.getItem('pf_pb_url') || 'https://pedidosflash.27nirgua.workers.dev';
+    const DEFAULT_PB_URL = localStorage.getItem('pf_pb_url') || 'https://tiny-math-29ef.27nirgua.workers.dev/pb';
     const DEFAULT_PB_ADMIN_EMAIL = localStorage.getItem('pf_pb_admin_email') || '';
     const DEFAULT_PB_ADMIN_PASS = localStorage.getItem('pf_pb_admin_pass') || '';
 
@@ -1378,7 +1378,7 @@
           cargarChoferes();
         }).catch(() => {});
 
-        pb.collection('clientes').subscribe('*', function () {
+        pb.collection('usuarios_clientes').subscribe('*', function () {
           cargarClientes();
         }).catch(() => {});
 
@@ -2090,7 +2090,7 @@
       if (!pb) return;
       try {
         const records = await ejecutarConReauthPB(() =>
-          pb.collection('clientes').getFullList({ sort: '-created' })
+          pb.collection('usuarios_clientes').getFullList({ sort: '-created' })
         );
         state.clientes = records;
         document.getElementById('cant-admin-clientes-badge').textContent = records.length;
@@ -2100,7 +2100,7 @@
       } catch (e) {
         try {
           const alt = await ejecutarConReauthPB(() =>
-            pb.collection('usuarios').getFullList({ sort: '-created' })
+            pb.collection('clientes').getFullList({ sort: '-created' })
           );
           state.clientes = alt;
           document.getElementById('cant-admin-clientes-badge').textContent = alt.length;
@@ -2298,12 +2298,21 @@
       if (!pb) return;
       try {
         const records = await ejecutarConReauthPB(() =>
-          pb.collection('comercios').getFullList({ sort: 'nombre' })
+          pb.collection('tiendas').getFullList({ sort: 'nombre' })
         );
         state.comercios = records;
         document.getElementById('cant-admin-comercios-badge').textContent = records.length;
         renderizarComerciosAdmin();
-      } catch (e) {}
+      } catch (e) {
+        try {
+          const alt = await ejecutarConReauthPB(() =>
+            pb.collection('comercios').getFullList({ sort: 'nombre' })
+          );
+          state.comercios = alt;
+          document.getElementById('cant-admin-comercios-badge').textContent = alt.length;
+          renderizarComerciosAdmin();
+        } catch (err2) {}
+      }
     }
 
     function renderizarComerciosAdmin() {
@@ -2369,7 +2378,7 @@
       };
       if (pb) {
         try {
-          await ejecutarConReauthPB(() => pb.collection('comercios').create(data));
+          await ejecutarConReauthPB(() => pb.collection('tiendas').create(data));
           await cargarComercios();
         } catch (err) {}
       }
