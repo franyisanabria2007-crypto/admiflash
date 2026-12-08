@@ -77,79 +77,83 @@
     .btn-tactil { transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1); }
     .btn-tactil:active { transform: scale(0.98); }
 
-    .pin-jewel-a {
-      width: 26px; height: 26px; background: #1D4ED8;
-      border: 2px solid #FFFFFF; border-radius: 50%; color: white; font-weight: 700;
-      font-size: 11px; display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 2px 8px rgba(29,78,216,0.4);
-    }
-    .pin-radar-chofer {
-      position: relative; width: 26px; height: 26px; border-radius: 50%;
-      background: #047857; border: 2px solid #FFFFFF; box-shadow: 0 2px 8px rgba(4,120,87,0.45);
-      display: flex; align-items: center; justify-content: center; color: #FFFFFF; font-weight: 700;
-    }
-    .pin-radar-chofer::after {
-      content: ''; position: absolute; inset: -6px; border-radius: 50%;
-      border: 2px solid #047857; animation: ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
-    }
     @keyframes pulsoAlerta {
       0%, 100% { box-shadow: 0 10px 25px -5px rgba(220, 38, 38, 0.15); }
       50% { box-shadow: 0 10px 30px 0 rgba(220, 38, 38, 0.35); }
     }
     .alerta-emergente-activa { animation: pulsoAlerta 2s infinite ease-in-out; }
 
-    .pin-persona-cliente {
+    /* Estilos de mapa unificados con la app */
+    .pf-pin-wrapper {
       position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      width: 40px;
-      height: 40px;
-      pointer-events: auto;
+      transform: translate(-50%, -100%);
     }
-    .pin-persona-onda {
-      position: absolute;
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      background: rgba(194, 65, 12, 0.25);
-      animation: radarPersona 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
-      z-index: 1;
+    .pf-pin-badge {
+      background: #0B1E36;
+      color: #FFFFFF;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(11, 30, 54, 0.35);
+      border: 1.5px solid #FFFFFF;
+      margin-bottom: 3px;
+      letter-spacing: 0.2px;
     }
-    @keyframes radarPersona {
-      0% { transform: scale(0.6); opacity: 1; }
-      100% { transform: scale(1.6); opacity: 0; }
+    .pf-pin-badge.destino {
+      background: #FF4B3A;
     }
-    .pin-persona-cuerpo {
-      position: relative;
-      z-index: 2;
-      width: 28px;
-      height: 28px;
-      background: #C2410C;
-      border: 2px solid #FFFFFF;
-      border-radius: 50%;
+    .pf-pin-badge.chofer {
+      background: #047857;
+    }
+    .pf-pin-bubble {
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 13px;
       color: #FFFFFF;
-      box-shadow: 0 3px 10px rgba(194, 65, 12, 0.45);
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.35);
+      transition: transform 0.18s ease;
     }
-    .pin-persona-badge-tu {
+    .pf-pin-bubble.origen {
+      background: linear-gradient(135deg, #0B1E36 0%, #1D4ED8 100%);
+    }
+    .pf-pin-bubble.destino {
+      background: linear-gradient(135deg, #FF4B3A 0%, #E11D48 100%);
+    }
+    .pf-pin-bubble.chofer {
+      background: linear-gradient(135deg, #047857 0%, #059669 100%);
+    }
+    .pf-pin-tail {
+      width: 0;
+      height: 0;
+      border-left: 7px solid transparent;
+      border-right: 7px solid transparent;
+      border-top: 9px solid #FFFFFF;
+      margin-top: -1px;
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.2));
+    }
+    .pf-pulse-ring {
       position: absolute;
-      bottom: -6px;
-      z-index: 3;
-      background: #111827;
-      color: #FFFFFF;
-      border: 1px solid #FFFFFF;
-      border-radius: 6px;
-      padding: 1px 4px;
-      font-size: 7.5px;
-      font-weight: 700;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
-      white-space: nowrap;
+      bottom: 4px;
+      width: 26px;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(29, 78, 216, 0.28);
+      animation: pfPulseMap 1.8s infinite;
+      pointer-events: none;
+    }
+    @keyframes pfPulseMap {
+      0% { transform: scale(0.85); opacity: 0.85; }
+      70% { transform: scale(1.75); opacity: 0; }
+      100% { transform: scale(1.75); opacity: 0; }
     }
   </style>
 </head>
@@ -205,6 +209,10 @@
       </div>
 
       <div class="bg-surface-subtle p-3.5 rounded-lg border border-line space-y-2 text-xs">
+        <div class="flex justify-between">
+          <span class="text-ink-muted">Fecha y Hora:</span>
+          <span id="txt-alerta-fecha" class="font-mono font-medium text-ink">---</span>
+        </div>
         <div class="flex justify-between">
           <span class="text-ink-muted">Local / Tipo:</span>
           <span id="txt-alerta-local" class="font-medium text-ink">General</span>
@@ -509,7 +517,7 @@
               <button onclick="filtrarEstadoPedido('aceptado')" id="fil-est-aceptado" class="btn-fil-est px-2.5 py-1 rounded text-xs font-medium text-ink-muted hover:text-ink whitespace-nowrap transition-colors">Paso 1: Aceptados</button>
               <button onclick="filtrarEstadoPedido('en_local')" id="fil-est-en-local" class="btn-fil-est px-2.5 py-1 rounded text-xs font-medium text-ink-muted hover:text-ink whitespace-nowrap transition-colors">Paso 2: En Local</button>
               <button onclick="filtrarEstadoPedido('en_camino')" id="fil-est-en-camino" class="btn-fil-est px-2.5 py-1 rounded text-xs font-medium text-ink-muted hover:text-ink whitespace-nowrap transition-colors">Paso 4: En Camino</button>
-              <button onclick="filtrarEstadoPedido('entregado')" id="fil-est-entregado" class="btn-fil-est px-2.5 py-1 rounded text-xs font-medium text-ink-muted hover:text-ink whitespace-nowrap transition-colors">Finalizadas</button>
+              <button onclick="filtrarEstadoPedido('entregado')" id="fil-est-entregado" class="btn-fil-est px-2.5 py-1 rounded text-xs font-medium text-ink-muted hover:text-ink whitespace-nowrap transition-colors">Completadas</button>
             </div>
           </div>
 
@@ -519,20 +527,21 @@
                 <thead class="bg-surface-subtle border-b border-line text-[11px] font-medium uppercase tracking-wider text-ink-muted">
                   <tr>
                     <th class="px-4 py-3 whitespace-nowrap">Orden</th>
+                    <th class="px-4 py-3 whitespace-nowrap">Fecha y Hora Exacta</th>
                     <th class="px-4 py-3 whitespace-nowrap">Tipo / Clase</th>
                     <th class="px-4 py-3 whitespace-nowrap">Cliente / Teléfono</th>
                     <th class="px-4 py-3 whitespace-nowrap">Local Asignado</th>
                     <th class="px-4 py-3 text-right whitespace-nowrap">Monto Total</th>
-                    <th class="px-4 py-3 whitespace-nowrap">Paso Chofer</th>
-                    <th class="px-4 py-3 whitespace-nowrap">Pago Tienda / Reembolso</th>
-                    <th class="px-4 py-3 whitespace-nowrap">Factura Chofer</th>
+                    <th class="px-4 py-3 whitespace-nowrap">Estado</th>
+                    <th class="px-4 py-3 whitespace-nowrap">Pago Tienda</th>
+                    <th class="px-4 py-3 whitespace-nowrap">Factura</th>
                     <th class="px-4 py-3 whitespace-nowrap">Chofer</th>
                     <th class="px-4 py-3 text-right whitespace-nowrap">Acciones</th>
                   </tr>
                 </thead>
                 <tbody id="tabla-pedidos-body" class="divide-y divide-line text-sm">
                   <tr>
-                    <td colspan="10" class="p-8 text-center text-xs text-ink-muted">
+                    <td colspan="11" class="p-8 text-center text-xs text-ink-muted">
                       Sincronizando órdenes desde PocketBase...
                     </td>
                   </tr>
@@ -678,14 +687,18 @@
           <div class="bg-surface border border-line rounded-lg overflow-hidden">
             <div class="px-4 py-3 border-b border-line flex flex-wrap justify-between items-center gap-3">
               <div>
-                <h3 class="text-sm font-semibold text-ink">Radar GPS Satelital de Nirgua en Tiempo Real</h3>
-                <p class="text-xs text-ink-muted">Telemetría en vivo de choferes, comercios aliados (Punto A) y clientes (Punto B).</p>
+                <h3 class="text-sm font-semibold text-ink">Radar GPS de Nirgua en Tiempo Real</h3>
+                <p class="text-xs text-ink-muted">Mismo motor cartográfico de la app · Choferes, comercios (Punto A) y clientes (Punto B).</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <button onclick="centrarRadarAdminNirgua()" class="btn-tactil bg-surface hover:bg-surface-subtle text-ink border border-line-strong font-medium px-3 py-1.5 rounded-md text-xs inline-flex items-center gap-1.5 transition-colors">
+                <button type="button" id="btn-radar-vista-mapa" onclick="alternarVistaMapaRadar()" class="btn-tactil bg-surface hover:bg-surface-subtle text-ink border border-line-strong font-medium px-3 py-1.5 rounded-md text-xs inline-flex items-center gap-1.5 transition-colors">
+                  <span class="material-symbols-outlined text-[15px] text-info">satellite_alt</span>
+                  <span id="txt-radar-vista-mapa">Satélite</span>
+                </button>
+                <button type="button" onclick="centrarRadarAdminNirgua()" class="btn-tactil bg-surface hover:bg-surface-subtle text-ink border border-line-strong font-medium px-3 py-1.5 rounded-md text-xs inline-flex items-center gap-1.5 transition-colors">
                   <span class="material-symbols-outlined text-[15px] text-ink-muted">my_location</span> Centrar Nirgua
                 </button>
-                <button onclick="actualizarMarcadoresRadarAdmin()" class="btn-tactil bg-ink hover:bg-ink-muted text-surface font-medium px-3 py-1.5 rounded-md text-xs inline-flex items-center gap-1.5 transition-colors">
+                <button type="button" onclick="actualizarMarcadoresRadarAdmin()" class="btn-tactil bg-ink hover:bg-ink-muted text-surface font-medium px-3 py-1.5 rounded-md text-xs inline-flex items-center gap-1.5 transition-colors">
                   <span class="material-symbols-outlined text-[15px]">refresh</span> Refrescar
                 </button>
               </div>
@@ -693,10 +706,10 @@
 
             <div class="relative overflow-hidden">
               <div id="mapa-admin-radar" style="height: 480px; min-height: 420px; width: 100%;"></div>
-              <div class="absolute bottom-3 left-3 z-[1000] bg-surface border border-line px-3 py-2 rounded-md text-xs flex flex-wrap items-center gap-4 shadow-sm">
+              <div class="absolute bottom-3 left-3 z-[1000] bg-surface/95 backdrop-blur border border-line px-3 py-2 rounded-lg text-xs flex flex-wrap items-center gap-4 shadow-sm">
                 <div class="flex items-center gap-1.5 font-medium text-ink"><span class="w-2.5 h-2.5 rounded-full bg-ok"></span> Chofer GPS Activo</div>
-                <div class="flex items-center gap-1.5 font-medium text-ink"><span class="w-2.5 h-2.5 rounded-full bg-info"></span> Punto A: Comercio Aliado</div>
-                <div class="flex items-center gap-1.5 font-medium text-ink"><span class="w-2.5 h-2.5 rounded-full bg-brand"></span> Punto B: Destino Cliente</div>
+                <div class="flex items-center gap-1.5 font-medium text-ink"><span class="w-2.5 h-2.5 rounded-full bg-info"></span> Punto A: Comercio / Salida</div>
+                <div class="flex items-center gap-1.5 font-medium text-ink"><span class="w-2.5 h-2.5 rounded-full bg-[#FF4B3A]"></span> Punto B: Destino Cliente</div>
               </div>
             </div>
           </div>
@@ -904,12 +917,18 @@
   <!-- ================= MODAL: DETALLE Y EDICIÓN DE ORDEN (CONEXIÓN DIRECTA CHOFER <-> CLIENTE) ================= -->
   <div id="modal-admin-detalle-pedido" class="fixed inset-0 bg-ink/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
     <div class="bg-surface border border-line w-full max-w-lg rounded-xl p-5 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto no-scrollbar">
-      <div class="flex justify-between items-center border-b border-line pb-3">
+      <div class="flex justify-between items-start gap-3 border-b border-line pb-3">
         <div>
           <h3 id="adm-modal-orden-id" class="text-base font-semibold font-mono text-ink">Detalle de la Orden</h3>
-          <span id="adm-modal-fecha" class="text-xs text-ink-muted">---</span>
+          <span id="adm-modal-fecha" class="text-xs font-mono text-ink-muted block mt-0.5">---</span>
         </div>
-        <button onclick="cerrarModalAdminDetalle()" class="w-7 h-7 rounded-md bg-surface-subtle border border-line text-ink-muted hover:text-ink flex items-center justify-center">✕</button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="adm-btn-completar-manual" onclick="marcarOrdenCompletadaManual(pedidoSeleccionadoId)" class="btn-tactil bg-ok hover:opacity-95 text-surface font-medium px-3 py-1.5 rounded-md text-xs inline-flex items-center gap-1 transition-opacity">
+            <span class="material-symbols-outlined text-[15px]">check_circle</span>
+            <span>Completar Orden</span>
+          </button>
+          <button onclick="cerrarModalAdminDetalle()" class="w-7 h-7 rounded-md bg-surface-subtle border border-line text-ink-muted hover:text-ink flex items-center justify-center">✕</button>
+        </div>
       </div>
 
       <!-- STEPPER 4 PASOS -->
@@ -919,12 +938,13 @@
           <div id="adm-step-1" class="p-1.5 rounded bg-surface text-ink-muted border border-line">1. Aceptada</div>
           <div id="adm-step-2" class="p-1.5 rounded bg-surface text-ink-muted border border-line">2. En Local</div>
           <div id="adm-step-3" class="p-1.5 rounded bg-surface text-ink-muted border border-line">3. Pago Admin</div>
-          <div id="adm-step-4" class="p-1.5 rounded bg-surface text-ink-muted border border-line">4. Factura & Fin</div>
+          <div id="adm-step-4" class="p-1.5 rounded bg-surface text-ink-muted border border-line">4. Completada</div>
         </div>
       </div>
 
       <div class="space-y-3 text-xs">
         <div class="bg-surface-subtle p-3.5 rounded-lg border border-line space-y-1.5">
+          <p class="text-ink-muted">Fecha y Hora: <strong id="adm-modal-fecha-detalle" class="text-ink font-mono">---</strong></p>
           <p class="text-ink-muted">Cliente: <strong id="adm-modal-cliente" class="text-ink">---</strong></p>
           <p class="text-ink-muted">Teléfono: <strong id="adm-modal-telefono" class="text-ink font-mono">---</strong></p>
           <p class="text-ink-muted">Dirección: <span id="adm-modal-direccion" class="text-ink">---</span></p>
@@ -996,15 +1016,21 @@
           </div>
         </div>
 
-        <!-- MINI MAPA LEAFLET -->
+        <!-- MINI MAPA UNIFICADO CON LA APP -->
         <div class="bg-surface-subtle p-3.5 rounded-lg border border-line space-y-2">
-          <span class="text-xs font-medium text-ink flex items-center gap-1.5">Mapa de Ruta (A: Comercio · B: Cliente)</span>
-          <div id="adm-mapa-modal-orden" style="height: 160px; min-height: 160px; width: 100%;" class="rounded-md overflow-hidden border border-line"></div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-ink flex items-center gap-1.5">Mapa de Ruta (Salida / A · Destino / B)</span>
+            <button type="button" onclick="alternarVistaMapaModal()" class="text-[11px] bg-surface hover:bg-canvas text-ink border border-line-strong px-2 py-0.5 rounded font-medium inline-flex items-center gap-1">
+              <span class="material-symbols-outlined text-[13px] text-info">satellite_alt</span>
+              <span id="txt-modal-vista-mapa">Satélite</span>
+            </button>
+          </div>
+          <div id="adm-mapa-modal-orden" style="height: 185px; min-height: 185px; width: 100%;" class="rounded-lg overflow-hidden border border-line"></div>
         </div>
 
         <!-- DIRECCIÓN Y COORDENADAS DEL COMERCIO PARA EL CHOFER (PUNTO A) -->
         <div class="bg-surface-subtle p-3.5 rounded-lg border border-line space-y-2.5">
-          <span class="text-ink font-semibold text-xs block">Comercio de Compra (Punto A del Chofer)</span>
+          <span class="text-ink font-semibold text-xs block">Comercio de Compra / Salida (Punto A)</span>
           <div>
             <label class="block text-[11px] font-medium text-ink-muted mb-1">Nombre del Comercio / Mercado</label>
             <input type="text" id="adm-input-tienda-nom" placeholder="Ej: Moravos / Abasto Central Nirgua" class="w-full px-3 py-1.5 bg-surface border border-line-strong rounded-md text-ink font-medium">
@@ -1016,11 +1042,11 @@
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block text-[11px] font-medium text-ink-muted mb-1">Latitud Punto A</label>
-              <input type="number" step="0.000001" id="adm-input-tienda-lat" value="10.1506" class="w-full px-3 py-1.5 bg-surface border border-line-strong rounded-md text-ink font-mono">
+              <input type="number" step="0.000001" id="adm-input-tienda-lat" value="10.1525" class="w-full px-3 py-1.5 bg-surface border border-line-strong rounded-md text-ink font-mono">
             </div>
             <div>
               <label class="block text-[11px] font-medium text-ink-muted mb-1">Longitud Punto A</label>
-              <input type="number" step="0.000001" id="adm-input-tienda-lng" value="-68.5668" class="w-full px-3 py-1.5 bg-surface border border-line-strong rounded-md text-ink font-mono">
+              <input type="number" step="0.000001" id="adm-input-tienda-lng" value="-68.5649" class="w-full px-3 py-1.5 bg-surface border border-line-strong rounded-md text-ink font-mono">
             </div>
           </div>
           <button type="button" onclick="enviarCoordenadasNuevasAChofer()" class="btn-tactil w-full bg-surface hover:bg-canvas text-ink border border-line-strong font-medium py-2 rounded-md text-xs transition-colors">Actualizar Punto A al Chofer en Vivo</button>
@@ -1051,7 +1077,7 @@
                 <option value="aceptado">Paso 1: Aceptado por Chofer</option>
                 <option value="en_local">Paso 2: Chofer en Local</option>
                 <option value="en_camino">Paso 4: En Camino al Cliente</option>
-                <option value="entregado">Entregado / Finalizado</option>
+                <option value="entregado">Completada / Entregado</option>
                 <option value="cancelado">Cancelado</option>
               </select>
             </div>
@@ -1144,11 +1170,11 @@
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="block font-medium text-ink mb-1">Latitud GPS</label>
-            <input type="number" step="0.000001" id="comercio-lat" value="10.1506" class="w-full bg-surface border border-line-strong rounded-md px-3 py-2 text-ink font-mono">
+            <input type="number" step="0.000001" id="comercio-lat" value="10.1525" class="w-full bg-surface border border-line-strong rounded-md px-3 py-2 text-ink font-mono">
           </div>
           <div>
             <label class="block font-medium text-ink mb-1">Longitud GPS</label>
-            <input type="number" step="0.000001" id="comercio-lng" value="-68.5668" class="w-full bg-surface border border-line-strong rounded-md px-3 py-2 text-ink font-mono">
+            <input type="number" step="0.000001" id="comercio-lng" value="-68.5649" class="w-full bg-surface border border-line-strong rounded-md px-3 py-2 text-ink font-mono">
           </div>
         </div>
         <div class="grid grid-cols-3 gap-2">
@@ -1216,12 +1242,20 @@
     const DEFAULT_PB_ADMIN_EMAIL = localStorage.getItem('pf_pb_admin_email') || '';
     const DEFAULT_PB_ADMIN_PASS = localStorage.getItem('pf_pb_admin_pass') || '';
 
+    // Motor cartográfico idéntico al de la app
+    const CAPAS_MAPA_FLASH = {
+      googleCalles: 'https://mt1.google.com/vt/lyrs=m&hl=es&x={x}&y={y}&z={z}',
+      googleHibrido: 'https://mt1.google.com/vt/lyrs=y&hl=es&x={x}&y={y}&z={z}',
+      osmRespaldo: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
+    };
+    const NIRGUA_CENTRO_COORDS = [10.1525, -68.5649];
+
     let pb = null;
     let pbAuthListo = false;
 
     const SECTION_TITLES = {
       pedidos: 'Historial y Órdenes',
-      radar: 'Radar GPS Satelital',
+      radar: 'Radar GPS',
       choferes: 'Choferes, Códigos & Balances',
       comercios: 'Comida Rápida & Tiendas',
       clientes: 'Clientes Registrados',
@@ -1269,8 +1303,37 @@
 
     let mapaRadarAdmin = null;
     let capaMarcadoresRadar = null;
+    let vistaRadarSatelite = false;
+
     let mapaModalOrden = null;
     let capaMarcadoresModal = null;
+    let vistaModalSatelite = false;
+
+    // ================= FECHA Y HORA EXACTA =================
+    function obtenerFechaPedidoExacta(p) {
+      if (!p) return null;
+      const raw = p.fecha || p.created || p.fechaCreacion || p.timestamp;
+      if (!raw) return null;
+      const d = new Date(raw);
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+
+    function formatearFechaHoraExactaAdmin(p) {
+      const d = obtenerFechaPedidoExacta(p);
+      if (!d) return { fecha: 'Sin fecha', hora: '--:--', completa: 'Fecha no disponible' };
+      const fecha = d.toLocaleDateString('es-VE', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+      });
+      const hora = d.toLocaleTimeString('es-VE', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true
+      });
+      return { fecha, hora, completa: `${fecha} · ${hora}` };
+    }
 
     function mostrarToast(msg, icon = '✅') {
       const t = document.getElementById('toast-admin');
@@ -1507,14 +1570,16 @@
 
     function dispararAlertaNuevoPedido(p) {
       pedidoAlertaNuevoId = p.id;
-      const codigo = p.codigo || p.numero_orden || ('#' + p.id.slice(-5).toUpperCase());
+      const codigo = p.codigo || p.orden || p.numero_orden || ('#' + p.id.slice(-5).toUpperCase());
       const total = Number(p.total || p.monto_total || 0).toFixed(2);
+      const fh = formatearFechaHoraExactaAdmin(p);
       document.getElementById('txt-alerta-orden-id').textContent = `Orden ${codigo}`;
-      document.getElementById('txt-alerta-cliente-info').textContent = `${p.cliente_nombre || 'Cliente'} • ${p.cliente_telefono || ''}`;
+      document.getElementById('txt-alerta-cliente-info').textContent = `${p.cliente_nombre || p.cliente || 'Cliente'} • ${p.cliente_telefono || p.telefono || ''}`;
       document.getElementById('txt-alerta-monto').textContent = `$${total}`;
-      document.getElementById('txt-alerta-local').textContent = p.tienda_nombre || p.tipo_servicio || 'Pedido Flash';
-      document.getElementById('txt-alerta-pago').textContent = p.metodo_pago || 'Pago Móvil / Efectivo';
-      document.getElementById('txt-alerta-dir').textContent = p.direccion_entrega || p.destino || 'Nirgua';
+      document.getElementById('txt-alerta-fecha').textContent = fh.completa;
+      document.getElementById('txt-alerta-local').textContent = p.tienda_nombre || p.tiendaNombre || p.tipo_servicio || p.tipoServicio || 'Pedido Flash';
+      document.getElementById('txt-alerta-pago').textContent = p.metodo_pago || p.metodoPago || 'Pago Móvil / Efectivo';
+      document.getElementById('txt-alerta-dir').textContent = p.direccion_entrega || p.direccion || p.destino || 'Nirgua';
 
       document.getElementById('modal-alerta-nuevo-pedido-admin').classList.remove('hidden');
       if (state.config.auto_abrir_ws) {
@@ -1534,11 +1599,13 @@
     function abrirNotificacionPedidoEnWhatsAppAdmin() {
       const p = state.pedidos.find(x => x.id === pedidoAlertaNuevoId);
       if (!p) return;
-      const codigo = p.codigo || ('#' + p.id.slice(-5).toUpperCase());
+      const codigo = p.codigo || p.orden || ('#' + p.id.slice(-5).toUpperCase());
+      const fh = formatearFechaHoraExactaAdmin(p).completa;
       const msg = `🚨 *NUEVA ORDEN PEDIDOS FLASH (${codigo})*%0A` +
-                  `👤 *Cliente:* ${p.cliente_nombre || 'Cliente'} (${p.cliente_telefono || ''})%0A` +
-                  `🏪 *Local/Tipo:* ${p.tienda_nombre || p.tipo_servicio || 'General'}%0A` +
-                  `📍 *Destino:* ${p.direccion_entrega || p.destino || 'Nirgua'}%0A` +
+                  `🕒 *Fecha/Hora:* ${encodeURIComponent(fh)}%0A` +
+                  `👤 *Cliente:* ${p.cliente_nombre || p.cliente || 'Cliente'} (${p.cliente_telefono || p.telefono || ''})%0A` +
+                  `🏪 *Local/Tipo:* ${p.tienda_nombre || p.tiendaNombre || p.tipo_servicio || p.tipoServicio || 'General'}%0A` +
+                  `📍 *Destino:* ${p.direccion_entrega || p.direccion || p.destino || 'Nirgua'}%0A` +
                   `💰 *Total:* $${Number(p.total || 0).toFixed(2)}`;
       const wsAdmin = formatearTelefonoWS(state.config.whatsapp_admin);
       window.open(`https://wa.me/${wsAdmin}?text=${msg}`, '_blank');
@@ -1547,8 +1614,8 @@
     function dispararAlertaPagoTienda(p) {
       pedidoAlertaPagoId = p.id;
       const monto = Number(p.monto_compra_tienda || p.monto_factura || p.subtotal_productos || p.total || 0).toFixed(2);
-      document.getElementById('txt-pago-tienda-chofer-nom').textContent = `Chofer: ${p.chofer_nombre || 'Chofer Asignado'}`;
-      document.getElementById('txt-pago-tienda-local-nom').textContent = `Local: ${p.tienda_nombre || 'Comercio Nirgua'}`;
+      document.getElementById('txt-pago-tienda-chofer-nom').textContent = `Chofer: ${p.chofer_nombre || p.chofer || 'Chofer Asignado'}`;
+      document.getElementById('txt-pago-tienda-local-nom').textContent = `Local: ${p.tienda_nombre || p.tiendaNombre || 'Comercio Nirgua'}`;
       document.getElementById('txt-pago-tienda-monto').textContent = `$${monto}`;
       document.getElementById('txt-alerta-pm-banco').textContent = p.pm_tienda_banco || p.pm_chofer_banco || 'Consultar';
       document.getElementById('txt-alerta-pm-tel').textContent = p.pm_tienda_tel || p.pm_chofer_tel || '---';
@@ -1582,11 +1649,42 @@
 
     function contactarChoferPorWhatsAppDesdePago() {
       const p = state.pedidos.find(x => x.id === pedidoAlertaPagoId);
-      if (!p || !p.chofer_telefono) {
+      const tel = p && (p.chofer_telefono || p.choferTelefono);
+      if (!tel) {
         mostrarToast('El chofer no tiene teléfono registrado', '⚠️');
         return;
       }
-      window.open(`https://wa.me/${formatearTelefonoWS(p.chofer_telefono)}`, '_blank');
+      window.open(`https://wa.me/${formatearTelefonoWS(tel)}`, '_blank');
+    }
+
+    // ================= COMPLETAR ORDEN MANUALMENTE =================
+    async function marcarOrdenCompletadaManual(pedidoId) {
+      if (!pedidoId) return;
+      const p = state.pedidos.find(x => x.id === pedidoId);
+      if (!p) return;
+
+      const yaEntregada = (p.estado || '').toLowerCase() === 'entregado';
+      const payload = {
+        estado: 'entregado',
+        completada_manual: true,
+        fecha_completada: new Date().toISOString()
+      };
+
+      await actualizarOrdenPB(pedidoId, payload);
+
+      const choferId = p.chofer_id;
+      if (!yaEntregada && choferId) {
+        const gananciaChofer = Number(p.ganancia_chofer || p.costo_envio || p.costoDelivery || 0.65);
+        await acreditarSaldoChofer(choferId, gananciaChofer, 0);
+      }
+
+      actualizarMetricasGenerales();
+      const codigo = p.codigo || p.orden || ('#' + p.id.slice(-5).toUpperCase());
+      mostrarToast(`Orden ${codigo} marcada como completada`, '✅');
+
+      if (pedidoSeleccionadoId === pedidoId) {
+        abrirModalDetallePedido(pedidoId);
+      }
     }
 
     // ================= RENDERIZADO DE TABLA DE ÓRDENES =================
@@ -1612,29 +1710,34 @@
         const est = (p.estado || 'pendiente').toLowerCase();
         if (filtroEstadoActual !== 'todos' && est !== filtroEstadoActual) return false;
         if (!q) return true;
-        const texto = `${p.id} ${p.codigo || ''} ${p.cliente_nombre || ''} ${p.cliente_telefono || ''} ${p.tienda_nombre || ''} ${p.chofer_nombre || ''}`.toLowerCase();
+        const fh = formatearFechaHoraExactaAdmin(p).completa;
+        const texto = `${p.id} ${p.codigo || ''} ${p.orden || ''} ${p.cliente_nombre || ''} ${p.cliente || ''} ${p.cliente_telefono || ''} ${p.telefono || ''} ${p.tienda_nombre || ''} ${p.tiendaNombre || ''} ${p.chofer_nombre || ''} ${p.chofer || ''} ${fh}`.toLowerCase();
         return texto.includes(q);
       });
 
       document.getElementById('cant-admin-pedidos').textContent = state.pedidos.length;
 
       if (filtrados.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="10" class="p-8 text-center text-xs text-ink-muted">No hay órdenes que coincidan con el filtro actual.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="11" class="p-8 text-center text-xs text-ink-muted">No hay órdenes que coincidan con el filtro actual.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = filtrados.map(p => {
-        const codigo = p.codigo || ('#' + p.id.slice(-5).toUpperCase());
+        const codigo = p.codigo || p.orden || ('#' + p.id.slice(-5).toUpperCase());
         const est = (p.estado || 'pendiente').toLowerCase();
         const total = Number(p.total || p.monto_total || 0).toFixed(2);
-        const tipo = p.tipo_servicio || (p.es_carrera ? 'Carrera Taxi/Moto' : 'Delivery / Compras');
+        const tipo = p.tipo_servicio || p.tipoServicio || (p.es_carrera ? 'Carrera Taxi/Moto' : 'Delivery / Compras');
+        const clienteNom = p.cliente_nombre || p.cliente || 'Cliente';
+        const clienteTel = p.cliente_telefono || p.telefono || 'Sin tel';
+        const localNom = p.tienda_nombre || p.tiendaNombre || 'Comercio Nirgua';
+        const fh = formatearFechaHoraExactaAdmin(p);
 
         const badgeEstado = {
           pendiente: '<span class="inline-flex items-center gap-1.5 text-xs font-medium text-warn"><span class="w-1.5 h-1.5 rounded-full bg-warn"></span>Pendiente</span>',
           aceptado: '<span class="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted"><span class="w-1.5 h-1.5 rounded-full bg-ink-subtle"></span>Paso 1: Aceptado</span>',
           en_local: '<span class="inline-flex items-center gap-1.5 text-xs font-medium text-ink"><span class="w-1.5 h-1.5 rounded-full bg-ink"></span>Paso 2: En Local</span>',
           en_camino: '<span class="inline-flex items-center gap-1.5 text-xs font-medium text-brand"><span class="w-1.5 h-1.5 rounded-full bg-brand"></span>Paso 4: En Camino</span>',
-          entregado: '<span class="inline-flex items-center gap-1.5 text-xs font-medium text-ok"><span class="w-1.5 h-1.5 rounded-full bg-ok"></span>Entregado</span>',
+          entregado: '<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-ok bg-ok-soft px-2 py-0.5 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-ok"></span>Completada</span>',
           cancelado: '<span class="inline-flex items-center gap-1.5 text-xs font-medium text-danger"><span class="w-1.5 h-1.5 rounded-full bg-danger"></span>Cancelado</span>'
         }[est] || `<span class="text-xs text-ink-muted">${est}</span>`;
 
@@ -1652,15 +1755,25 @@
           `<option value="${c.id}" ${p.chofer_id === c.id ? 'selected' : ''}>${c.nombre} (${c.vehiculo || 'Moto'})</option>`
         ).join('');
 
+        const btnCompletarHtml = est !== 'entregado'
+          ? `<button type="button" onclick="marcarOrdenCompletadaManual('${p.id}')" title="Marcar orden como completada" class="bg-ok hover:opacity-95 text-surface font-medium px-2.5 py-1 rounded text-xs inline-flex items-center gap-1 transition-opacity">
+               <span class="material-symbols-outlined text-[14px]">check</span> Completar
+             </button>`
+          : `<span class="text-[11px] font-medium text-ok px-2 py-1">✓ Lista</span>`;
+
         return `
           <tr class="hover:bg-surface-subtle transition-colors">
             <td class="px-4 py-3 whitespace-nowrap font-mono text-xs font-medium text-ink">${codigo}</td>
+            <td class="px-4 py-3 whitespace-nowrap">
+              <div class="font-mono text-xs font-medium text-ink">${fh.fecha}</div>
+              <div class="font-mono text-[11px] text-ink-muted">${fh.hora}</div>
+            </td>
             <td class="px-4 py-3 whitespace-nowrap text-xs text-ink-muted">${tipo}</td>
             <td class="px-4 py-3 whitespace-nowrap">
-              <div class="font-medium text-ink">${p.cliente_nombre || 'Cliente'}</div>
-              <div class="font-mono text-xs text-ink-muted">${p.cliente_telefono || 'Sin tel'}</div>
+              <div class="font-medium text-ink">${clienteNom}</div>
+              <div class="font-mono text-xs text-ink-muted">${clienteTel}</div>
             </td>
-            <td class="px-4 py-3 whitespace-nowrap text-xs text-ink">${p.tienda_nombre || 'Comercio Nirgua'}</td>
+            <td class="px-4 py-3 whitespace-nowrap text-xs text-ink">${localNom}</td>
             <td class="px-4 py-3 text-right whitespace-nowrap font-mono text-xs font-medium tabular-nums text-ink">$${total}</td>
             <td class="px-4 py-3 whitespace-nowrap">${badgeEstado}</td>
             <td class="px-4 py-3 whitespace-nowrap">${pagoTiendaHtml}</td>
@@ -1673,6 +1786,7 @@
             </td>
             <td class="px-4 py-3 text-right whitespace-nowrap">
               <div class="inline-flex items-center justify-end gap-1.5">
+                ${btnCompletarHtml}
                 <button onclick="abrirModalDetallePedido('${p.id}')" title="Gestionar y Conectar" class="bg-surface border border-line-strong hover:bg-canvas text-ink font-medium px-2.5 py-1 rounded text-xs transition-colors">
                   Gestionar
                 </button>
@@ -1745,14 +1859,21 @@
       if (!p) return;
       pedidoSeleccionadoId = p.id;
 
-      const codigo = p.codigo || ('#' + p.id.slice(-5).toUpperCase());
+      const codigo = p.codigo || p.orden || ('#' + p.id.slice(-5).toUpperCase());
+      const fh = formatearFechaHoraExactaAdmin(p).completa;
       document.getElementById('adm-modal-orden-id').textContent = `Orden ${codigo}`;
-      document.getElementById('adm-modal-fecha').textContent = p.created ? new Date(p.created).toLocaleString('es-VE') : 'Hoy';
-      document.getElementById('adm-modal-cliente').textContent = p.cliente_nombre || 'Cliente';
-      document.getElementById('adm-modal-telefono').textContent = p.cliente_telefono || 'Sin teléfono';
-      document.getElementById('adm-modal-direccion').textContent = p.direccion_entrega || p.destino || 'Nirgua';
+      document.getElementById('adm-modal-fecha').textContent = fh;
+      document.getElementById('adm-modal-fecha-detalle').textContent = fh;
+      document.getElementById('adm-modal-cliente').textContent = p.cliente_nombre || p.cliente || 'Cliente';
+      document.getElementById('adm-modal-telefono').textContent = p.cliente_telefono || p.telefono || 'Sin teléfono';
+      document.getElementById('adm-modal-direccion').textContent = p.direccion_entrega || p.direccion || p.destino || 'Nirgua';
 
       const est = (p.estado || 'pendiente').toLowerCase();
+      const btnCompletarModal = document.getElementById('adm-btn-completar-manual');
+      if (btnCompletarModal) {
+        btnCompletarModal.classList.toggle('hidden', est === 'entregado');
+      }
+
       const pasoIdx = { pendiente: 0, aceptado: 1, en_local: 2, en_camino: 3, entregado: 4 }[est] || 0;
       for (let i = 1; i <= 4; i++) {
         const el = document.getElementById('adm-step-' + i);
@@ -1763,11 +1884,11 @@
         }
       }
 
-      const latCli = Number(p.cliente_lat || p.destino_lat || 10.1515);
-      const lngCli = Number(p.cliente_lng || p.destino_lng || -68.5655);
+      const latCli = Number(p.cliente_lat || p.destinoLat || p.destino_lat || p.lat || NIRGUA_CENTRO_COORDS[0]);
+      const lngCli = Number(p.cliente_lng || p.destinoLng || p.destino_lng || p.lng || NIRGUA_CENTRO_COORDS[1]);
       document.getElementById('adm-modal-gps-btn').href = `https://www.google.com/maps?q=${latCli},${lngCli}`;
 
-      const montoCompra = Number(p.monto_compra_tienda || p.subtotal_productos || p.total || 0).toFixed(2);
+      const montoCompra = Number(p.monto_compra_tienda || p.monto_factura || p.subtotal_productos || p.total || 0).toFixed(2);
       document.getElementById('adm-modal-monto-factura-chofer').textContent = `$${montoCompra}`;
       document.getElementById('txt-monto-btn-reembolso').textContent = `$${montoCompra}`;
       document.getElementById('adm-modal-pm-banco').textContent = p.pm_tienda_banco || p.pm_chofer_banco || '---';
@@ -1808,12 +1929,12 @@
         `).join('');
       }
 
-      document.getElementById('adm-modal-vehiculo-req').textContent = p.vehiculo_requerido || p.chofer_vehiculo || 'Moto';
+      document.getElementById('adm-modal-vehiculo-req').textContent = p.vehiculo_requerido || p.vehiculoRequerido || p.chofer_vehiculo || 'Moto';
       document.getElementById('adm-modal-total').textContent = `$${Number(p.total || p.monto_total || 0).toFixed(2)}`;
 
-      const latTienda = Number(p.tienda_lat || 10.1506);
-      const lngTienda = Number(p.tienda_lng || -68.5668);
-      document.getElementById('adm-input-tienda-nom').value = p.tienda_nombre || '';
+      const latTienda = Number(p.tienda_lat || p.origenLat || NIRGUA_CENTRO_COORDS[0]);
+      const lngTienda = Number(p.tienda_lng || p.origenLng || NIRGUA_CENTRO_COORDS[1]);
+      document.getElementById('adm-input-tienda-nom').value = p.tienda_nombre || p.tiendaNombre || '';
       document.getElementById('adm-input-tienda-dir').value = p.tienda_direccion || '';
       document.getElementById('adm-input-tienda-lat').value = latTienda;
       document.getElementById('adm-input-tienda-lng').value = lngTienda;
@@ -1829,7 +1950,7 @@
       document.getElementById('adm-select-estado').value = est;
       document.getElementById('modal-admin-detalle-pedido').classList.remove('hidden');
 
-      setTimeout(() => inicializarMapaModalOrden(latTienda, lngTienda, latCli, lngCli, p.tienda_nombre || 'Punto A', p.cliente_nombre || 'Cliente'), 150);
+      setTimeout(() => inicializarMapaModalOrden(latTienda, lngTienda, latCli, lngCli, p.tienda_nombre || p.tiendaNombre || 'Salida', clienteNom), 150);
     }
 
     function cerrarModalAdminDetalle() {
@@ -1852,8 +1973,8 @@
       const payload = {
         tienda_nombre: document.getElementById('adm-input-tienda-nom').value.trim(),
         tienda_direccion: document.getElementById('adm-input-tienda-dir').value.trim(),
-        tienda_lat: parseFloat(document.getElementById('adm-input-tienda-lat').value) || 10.1506,
-        tienda_lng: parseFloat(document.getElementById('adm-input-tienda-lng').value) || -68.5668
+        tienda_lat: parseFloat(document.getElementById('adm-input-tienda-lat').value) || NIRGUA_CENTRO_COORDS[0],
+        tienda_lng: parseFloat(document.getElementById('adm-input-tienda-lng').value) || NIRGUA_CENTRO_COORDS[1]
       };
       await actualizarOrdenPB(pedidoSeleccionadoId, payload);
       mostrarToast('Coordenadas Punto A enviadas al GPS del chofer', '📍');
@@ -1873,8 +1994,8 @@
         tienda_id: tiendaId || '',
         tienda_nombre: document.getElementById('adm-input-tienda-nom').value.trim() || (tienda ? tienda.nombre : ''),
         tienda_direccion: document.getElementById('adm-input-tienda-dir').value.trim() || (tienda ? tienda.direccion : ''),
-        tienda_lat: parseFloat(document.getElementById('adm-input-tienda-lat').value) || 10.1506,
-        tienda_lng: parseFloat(document.getElementById('adm-input-tienda-lng').value) || -68.5668,
+        tienda_lat: parseFloat(document.getElementById('adm-input-tienda-lat').value) || NIRGUA_CENTRO_COORDS[0],
+        tienda_lng: parseFloat(document.getElementById('adm-input-tienda-lng').value) || NIRGUA_CENTRO_COORDS[1],
         chofer_id: chofer ? chofer.id : '',
         chofer_nombre: chofer ? chofer.nombre : '',
         chofer_telefono: chofer ? (chofer.telefono || '') : '',
@@ -1902,14 +2023,16 @@
       const p = state.pedidos.find(x => x.id === pedidoId);
       if (!p) return;
       const chofer = state.choferes.find(c => c.id === p.chofer_id);
-      const codigo = p.codigo || ('#' + p.id.slice(-5).toUpperCase());
-      const latCli = p.cliente_lat || p.destino_lat || 10.1515;
-      const lngCli = p.cliente_lng || p.destino_lng || -68.5655;
+      const codigo = p.codigo || p.orden || ('#' + p.id.slice(-5).toUpperCase());
+      const latCli = p.cliente_lat || p.destinoLat || p.destino_lat || p.lat || NIRGUA_CENTRO_COORDS[0];
+      const lngCli = p.cliente_lng || p.destinoLng || p.destino_lng || p.lng || NIRGUA_CENTRO_COORDS[1];
+      const fh = formatearFechaHoraExactaAdmin(p).completa;
 
       const msg = `⚡ *PEDIDOS FLASH NIRGUA - ORDEN ${codigo}*%0A` +
-                  `🏪 *Punto A (Comercio):* ${p.tienda_nombre || 'Por confirmar'} (${p.tienda_direccion || 'Nirgua'})%0A` +
-                  `👤 *Punto B (Cliente):* ${p.cliente_nombre || 'Cliente'} - Tel: ${p.cliente_telefono || ''}%0A` +
-                  `📍 *Dirección Entrega:* ${p.direccion_entrega || p.destino || 'Nirgua'}%0A` +
+                  `🕒 *Fecha/Hora:* ${encodeURIComponent(fh)}%0A` +
+                  `🏪 *Punto A (Comercio):* ${p.tienda_nombre || p.tiendaNombre || 'Por confirmar'} (${p.tienda_direccion || 'Nirgua'})%0A` +
+                  `👤 *Punto B (Cliente):* ${p.cliente_nombre || p.cliente || 'Cliente'} - Tel: ${p.cliente_telefono || p.telefono || ''}%0A` +
+                  `📍 *Dirección Entrega:* ${p.direccion_entrega || p.direccion || p.destino || 'Nirgua'}%0A` +
                   `🗺️ *GPS Cliente:* https://maps.google.com/?q=${latCli},${lngCli}%0A` +
                   `💰 *Total a Cobrar/Orden:* $${Number(p.total || 0).toFixed(2)}`;
 
@@ -1919,14 +2042,16 @@
 
     function notificarEstadoClienteWhatsApp() {
       const p = state.pedidos.find(x => x.id === pedidoSeleccionadoId);
-      if (!p || !p.cliente_telefono) {
+      const tel = p && (p.cliente_telefono || p.telefono);
+      if (!tel) {
         mostrarToast('El cliente no tiene teléfono registrado', '⚠️');
         return;
       }
-      const codigo = p.codigo || ('#' + p.id.slice(-5).toUpperCase());
-      const choferTxt = p.chofer_nombre ? `Tu repartidor asignado es *${p.chofer_nombre}* (${p.chofer_vehiculo || 'Moto'}).` : 'Estamos asignando tu repartidor Flash.';
-      const msg = `⚡ *PEDIDOS FLASH NIRGUA*%0A¡Hola ${p.cliente_nombre || ''}! Tu orden *${codigo}* está en estado: *${(p.estado || 'en proceso').toUpperCase()}*.%0A${choferTxt}`;
-      window.open(`https://wa.me/${formatearTelefonoWS(p.cliente_telefono)}?text=${msg}`, '_blank');
+      const codigo = p.codigo || p.orden || ('#' + p.id.slice(-5).toUpperCase());
+      const choferNom = p.chofer_nombre || p.chofer;
+      const choferTxt = choferNom ? `Tu repartidor asignado es *${choferNom}* (${p.chofer_vehiculo || 'Moto'}).` : 'Estamos asignando tu repartidor Flash.';
+      const msg = `⚡ *PEDIDOS FLASH NIRGUA*%0A¡Hola ${p.cliente_nombre || p.cliente || ''}! Tu orden *${codigo}* está en estado: *${(p.estado || 'en proceso').toUpperCase()}*.%0A${choferTxt}`;
+      window.open(`https://wa.me/${formatearTelefonoWS(tel)}?text=${msg}`, '_blank');
     }
 
     function alertarPrimerChoferDisponible() {
@@ -2327,7 +2452,7 @@
           <div class="bg-surface-subtle border border-line rounded-lg p-3.5 space-y-1.5">
             <div class="flex justify-between items-center">
               <span class="text-[10px] uppercase font-semibold bg-info-soft text-info px-2 py-0.5 rounded">${c.categoria || 'víveres'}</span>
-              <span class="text-[11px] font-mono text-ink-subtle">${c.lat || 10.1506}, ${c.lng || -68.5668}</span>
+              <span class="text-[11px] font-mono text-ink-subtle">${c.lat || NIRGUA_CENTRO_COORDS[0]}, ${c.lng || NIRGUA_CENTRO_COORDS[1]}</span>
             </div>
             <h4 class="text-xs font-semibold text-ink">${c.nombre}</h4>
             <p class="text-xs text-ink-muted">${c.direccion || 'Nirgua'}</p>
@@ -2368,8 +2493,8 @@
         categoria: document.getElementById('comercio-categoria').value,
         comision: parseFloat(document.getElementById('comercio-comision').value) || 8,
         direccion: document.getElementById('comercio-direccion').value.trim(),
-        lat: parseFloat(document.getElementById('comercio-lat').value) || 10.1506,
-        lng: parseFloat(document.getElementById('comercio-lng').value) || -68.5668,
+        lat: parseFloat(document.getElementById('comercio-lat').value) || NIRGUA_CENTRO_COORDS[0],
+        lng: parseFloat(document.getElementById('comercio-lng').value) || NIRGUA_CENTRO_COORDS[1],
         pm_banco: document.getElementById('comercio-pm-banco').value.trim(),
         pm_tel: document.getElementById('comercio-pm-tel').value.trim(),
         pm_ci: document.getElementById('comercio-pm-ci').value.trim(),
@@ -2452,23 +2577,90 @@
       document.getElementById('metrica-reembolsos-pendientes').textContent = `$${reembolsosPend.toFixed(2)}`;
     }
 
-    // ================= MAPAS LEAFLET (RADAR SATELITAL Y MODAL ORDEN) =================
+    // ================= MAPAS UNIFICADOS CON EL DISEÑO DE LA APP =================
+    function crearPinAdminUnificado(tipo, etiqueta) {
+      const claseTipo = tipo === 'destino' ? 'destino' : (tipo === 'chofer' ? 'chofer' : 'origen');
+      const badgeClass = tipo === 'destino' ? 'pf-pin-badge destino' : (tipo === 'chofer' ? 'pf-pin-badge chofer' : 'pf-pin-badge');
+      const iconoSvg = tipo === 'destino'
+        ? `<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>`
+        : (tipo === 'chofer'
+            ? `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6h-5l-2 5h8l2-5z"/><path d="M12 6V4h3"/></svg>`
+            : `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/></svg>`);
+
+      return L.divIcon({
+        className: 'pf-custom-div-icon',
+        html: `
+          <div class="pf-pin-wrapper">
+            <span class="${badgeClass}">${etiqueta}</span>
+            ${claseTipo === 'origen' ? '<span class="pf-pulse-ring"></span>' : ''}
+            <div class="pf-pin-bubble ${claseTipo}">${iconoSvg}</div>
+            <div class="pf-pin-tail"></div>
+          </div>
+        `,
+        iconSize: [0, 0],
+        iconAnchor: [0, 0],
+        popupAnchor: [0, -48]
+      });
+    }
+
+    function aplicarCapaMapaApp(mapInstance, usarSatelite = false) {
+      if (!mapInstance || typeof L === 'undefined') return;
+      let fallosTiles = 0;
+
+      ['_capaCalles', '_capaSatelite', '_capaOsmRespaldo'].forEach(k => {
+        if (mapInstance[k] && mapInstance.hasLayer(mapInstance[k])) {
+          mapInstance.removeLayer(mapInstance[k]);
+        }
+        mapInstance[k] = null;
+      });
+
+      if (usarSatelite) {
+        mapInstance._capaSatelite = L.tileLayer(CAPAS_MAPA_FLASH.googleHibrido, { maxZoom: 20 }).addTo(mapInstance);
+      } else {
+        const gCalles = L.tileLayer(CAPAS_MAPA_FLASH.googleCalles, { maxZoom: 20 });
+        gCalles.on('tileerror', () => {
+          fallosTiles++;
+          if (fallosTiles >= 4 && !mapInstance._capaOsmRespaldo) {
+            mapInstance._capaOsmRespaldo = L.tileLayer(CAPAS_MAPA_FLASH.osmRespaldo, { maxZoom: 19 }).addTo(mapInstance);
+          }
+        });
+        gCalles.addTo(mapInstance);
+        mapInstance._capaCalles = gCalles;
+      }
+    }
+
+    function alternarVistaMapaRadar() {
+      vistaRadarSatelite = !vistaRadarSatelite;
+      const lbl = document.getElementById('txt-radar-vista-mapa');
+      if (lbl) lbl.textContent = vistaRadarSatelite ? 'Calles' : 'Satélite';
+      if (mapaRadarAdmin) {
+        aplicarCapaMapaApp(mapaRadarAdmin, vistaRadarSatelite);
+      }
+    }
+
+    function alternarVistaMapaModal() {
+      vistaModalSatelite = !vistaModalSatelite;
+      const lbl = document.getElementById('txt-modal-vista-mapa');
+      if (lbl) lbl.textContent = vistaModalSatelite ? 'Calles' : 'Satélite';
+      if (mapaModalOrden) {
+        aplicarCapaMapaApp(mapaModalOrden, vistaModalSatelite);
+      }
+    }
+
     function inicializarRadarAdmin() {
       if (mapaRadarAdmin) {
         setTimeout(() => mapaRadarAdmin.invalidateSize(), 150);
         actualizarMarcadoresRadarAdmin();
         return;
       }
-      mapaRadarAdmin = L.map('mapa-admin-radar').setView([10.1506, -68.5668], 15);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap &copy; CARTO'
-      }).addTo(mapaRadarAdmin);
+      mapaRadarAdmin = L.map('mapa-admin-radar', { zoomControl: true }).setView(NIRGUA_CENTRO_COORDS, 15);
+      aplicarCapaMapaApp(mapaRadarAdmin, vistaRadarSatelite);
       capaMarcadoresRadar = L.layerGroup().addTo(mapaRadarAdmin);
       actualizarMarcadoresRadarAdmin();
     }
 
     function centrarRadarAdminNirgua() {
-      if (mapaRadarAdmin) mapaRadarAdmin.setView([10.1506, -68.5668], 15);
+      if (mapaRadarAdmin) mapaRadarAdmin.setView(NIRGUA_CENTRO_COORDS, 15);
     }
 
     function actualizarMarcadoresRadarAdmin() {
@@ -2479,11 +2671,7 @@
       state.choferes.forEach(c => {
         if (c.lat && c.lng) {
           choferesGPS++;
-          const iconChofer = L.divIcon({
-            className: '',
-            html: `<div class="pin-radar-chofer">🛵</div>`,
-            iconSize: [26, 26]
-          });
+          const iconChofer = crearPinAdminUnificado('chofer', (c.nombre || 'Chofer').split(' ')[0]);
           L.marker([Number(c.lat), Number(c.lng)], { icon: iconChofer })
             .bindPopup(`<b>🛵 ${c.nombre}</b><br>${c.vehiculo || 'Moto'} • ${c.en_linea ? 'En línea' : 'Última pos.'}`)
             .addTo(capaMarcadoresRadar);
@@ -2494,25 +2682,29 @@
       let puntosA = 0, puntosB = 0;
 
       ordenesActivas.forEach(p => {
-        if (p.tienda_lat && p.tienda_lng) {
+        const latA = p.tienda_lat || p.origenLat;
+        const lngA = p.tienda_lng || p.origenLng;
+        const latB = p.cliente_lat || p.destinoLat || p.destino_lat || p.lat;
+        const lngB = p.cliente_lng || p.destinoLng || p.destino_lng || p.lng;
+
+        if (latA && lngA) {
           puntosA++;
-          const iconA = L.divIcon({ className: '', html: `<div class="pin-jewel-a">A</div>`, iconSize: [26, 26] });
-          L.marker([Number(p.tienda_lat), Number(p.tienda_lng)], { icon: iconA })
-            .bindPopup(`<b>🏪 Punto A: ${p.tienda_nombre || 'Comercio'}</b><br>Orden: ${p.codigo || p.id.slice(-5)}`)
+          const iconA = crearPinAdminUnificado('origen', 'Salida');
+          L.marker([Number(latA), Number(lngA)], { icon: iconA })
+            .bindPopup(`<b>🏪 Punto A: ${p.tienda_nombre || p.tiendaNombre || 'Comercio'}</b><br>Orden: ${p.codigo || p.orden || p.id.slice(-5)}`)
             .addTo(capaMarcadoresRadar);
         }
-        const latB = p.cliente_lat || p.destino_lat;
-        const lngB = p.cliente_lng || p.destino_lng;
         if (latB && lngB) {
           puntosB++;
-          const iconB = L.divIcon({
-            className: '',
-            html: `<div class="pin-persona-cliente"><div class="pin-persona-onda"></div><div class="pin-persona-cuerpo">👤</div><span class="pin-persona-badge-tu">CLIENTE</span></div>`,
-            iconSize: [40, 40]
-          });
+          const iconB = crearPinAdminUnificado('destino', 'Destino');
           L.marker([Number(latB), Number(lngB)], { icon: iconB })
-            .bindPopup(`<b>👤 Cliente: ${p.cliente_nombre || 'Cliente'}</b><br>${p.direccion_entrega || ''}`)
+            .bindPopup(`<b>👤 Cliente: ${p.cliente_nombre || p.cliente || 'Cliente'}</b><br>${p.direccion_entrega || p.direccion || ''}`)
             .addTo(capaMarcadoresRadar);
+        }
+        if (latA && lngA && latB && lngB) {
+          const coords = [[Number(latA), Number(lngA)], [Number(latB), Number(lngB)]];
+          L.polyline(coords, { color: '#0B1E36', weight: 7, opacity: 0.2, lineCap: 'round' }).addTo(capaMarcadoresRadar);
+          L.polyline(coords, { color: '#FF4B3A', weight: 4, opacity: 0.9, dashArray: '7, 7', lineCap: 'round' }).addTo(capaMarcadoresRadar);
         }
       });
 
@@ -2524,25 +2716,26 @@
 
     function inicializarMapaModalOrden(latA, lngA, latB, lngB, nomA, nomB) {
       if (!mapaModalOrden) {
-        mapaModalOrden = L.map('adm-mapa-modal-orden').setView([latB, lngB], 15);
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png').addTo(mapaModalOrden);
+        mapaModalOrden = L.map('adm-mapa-modal-orden', { zoomControl: true }).setView([latB, lngB], 15);
+        aplicarCapaMapaApp(mapaModalOrden, vistaModalSatelite);
         capaMarcadoresModal = L.layerGroup().addTo(mapaModalOrden);
       } else {
         mapaModalOrden.invalidateSize();
         capaMarcadoresModal.clearLayers();
       }
 
-      const iconA = L.divIcon({ className: '', html: `<div class="pin-jewel-a">A</div>`, iconSize: [26, 26] });
-      const iconB = L.divIcon({
-        className: '',
-        html: `<div class="pin-persona-cliente"><div class="pin-persona-onda"></div><div class="pin-persona-cuerpo">👤</div></div>`,
-        iconSize: [40, 40]
-      });
+      const iconA = crearPinAdminUnificado('origen', 'Salida');
+      const iconB = crearPinAdminUnificado('destino', 'Destino');
 
       L.marker([latA, lngA], { icon: iconA }).bindPopup(`🏪 ${nomA}`).addTo(capaMarcadoresModal);
       L.marker([latB, lngB], { icon: iconB }).bindPopup(`👤 ${nomB}`).addTo(capaMarcadoresModal);
-      L.polyline([[latA, lngA], [latB, lngB]], { color: '#C2410C', weight: 3, dashArray: '6,6' }).addTo(capaMarcadoresModal);
-      mapaModalOrden.fitBounds([[latA, lngA], [latB, lngB]], { padding: [25, 25] });
+
+      const coords = [[latA, lngA], [latB, lngB]];
+      L.polyline(coords, { color: '#0B1E36', weight: 7, opacity: 0.22, lineCap: 'round' }).addTo(capaMarcadoresModal);
+      const ruta = L.polyline(coords, { color: '#FF4B3A', weight: 4.5, opacity: 0.95, dashArray: '7, 7', lineCap: 'round' }).addTo(capaMarcadoresModal);
+      try {
+        mapaModalOrden.fitBounds(ruta.getBounds(), { padding: [30, 30], maxZoom: 17 });
+      } catch (e) {}
     }
 
     // ================= NAVEGACIÓN ENTRE PESTAÑAS & CONFIGURACIÓN =================
