@@ -2117,17 +2117,25 @@
     // ================= CHOFERES: DIRECTORIO, BALANCES SEPARADOS & GPS =================
     async function cargarChoferes() {
       if (!pb) return;
-      for (const col of ['repartidores', 'choferes']) {
+      let mejorLista = null;
+      let mejorCol = null;
+      for (const col of ['choferes', 'repartidores']) {
         try {
           const records = await getFullListSafe(col, '-created');
-          window._coleccionChoferesActiva = col;
-          state.choferes = records;
-          document.getElementById('cant-admin-choferes-badge').textContent = records.length;
-          const activosGPS = records.filter(c => c.en_linea || (c.lat && c.lng)).length;
-          document.getElementById('cant-choferes-gps-badge').textContent = activosGPS;
-          renderizarChoferesAdmin();
-          return;
+          if (!mejorLista || records.length > mejorLista.length) {
+            mejorLista = records;
+            mejorCol = col;
+          }
+          if (records.length > 0) break;
         } catch (e) {}
+      }
+      if (mejorLista !== null) {
+        window._coleccionChoferesActiva = mejorCol;
+        state.choferes = mejorLista;
+        document.getElementById('cant-admin-choferes-badge').textContent = mejorLista.length;
+        const activosGPS = mejorLista.filter(c => c.en_linea || c.enLinea || (c.lat && c.lng)).length;
+        document.getElementById('cant-choferes-gps-badge').textContent = activosGPS;
+        renderizarChoferesAdmin();
       }
     }
 
@@ -2138,22 +2146,59 @@
         return;
       }
 
-      grid.innerHTML = state.choferes.map(c => {
+      // Ordenar para mostrar primero los pendientes o que solicitan código
+      const ordenados = [...state.choferes].sort((a, b) => {
+        const aPend = (a.estado === 'pendiente' || !a.estado || a.solicito_codigo) ? 1 : 0;
+        const bPend = (b.estado === 'pendiente' || !b.estado || b.solicito_codigo) ? 1 : 0;
+        return bPend - aPend;
+      });
+
+      grid.innerHTML = ordenados.map(c => {
         const ganancia = Number(c.balance_ganancias || c.saldo_servicios || 0).toFixed(2);
         const reembolso = Number(c.balance_reembolsos || c.saldo_reembolsos || 0).toFixed(2);
-        const online = c.en_linea === true;
+        const online = c.en_linea === true || c.enLinea === true;
+        const codigoMostrar = c.codigoAceptacion || c.codigo || 'SIN-COD';
+        const esPendiente = (c.estado === 'pendiente' || !c.estado);
+        const solicitoCodigo = c.solicito_codigo === true;
+
+        const bordeTarjeta = esPendiente
+          ? 'border-warn ring-2 ring-warn/20 bg-warn-soft/20'
+          : (online ? 'border-ok/40 bg-surface' : 'border-line bg-surface');
+
+        const badgeEstadoHtml = esPendiente
+          ? `<span class="inline-flex items-center gap-1 bg-warn-soft text-warn border border-warn/30 font-semibold text-[10px] px-2 py-0.5 rounded-full">⏳ Pendiente</span>`
+          : `<span class="inline-flex items-center gap-1 bg-ok-soft text-ok border border-ok/30 font-semibold text-[10px] px-2 py-0.5 rounded-full">✓ Autorizado</span>`;
+
+        const avisoSolicitoHtml = solicitoCodigo
+          ? `<div class="bg-danger-soft border border-danger/30 text-danger px-2.5 py-1.5 rounded-md text-[11px] font-semibold flex items-center justify-between gap-2">
+               <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-danger animate-ping"></span> ¡Solicita código de acceso!</span>
+               <button type="button" onclick="enviarCodigoChoferWhatsApp('${c.id}')" class="underline font-bold hover:opacity-80">Enviar por WS</button>
+             </div>`
+          : '';
+
+        const btnAutorizarHtml = esPendiente
+          ? `<button type="button" onclick="autorizarChoferAdmin('${c.id}')" class="w-full bg-ok hover:opacity-95 text-surface font-semibold py-2 rounded-md text-xs flex items-center justify-center gap-1.5 shadow-sm transition-opacity">
+               <span class="material-symbols-outlined text-[16px]">verified_user</span>
+               <span>Autorizar Chofer</span>
+             </button>`
+          : '';
 
         return `
-          <div class="bg-surface border ${online ? 'border-ok/40' : 'border-line'} rounded-lg p-4 space-y-3">
-            <div class="flex justify-between items-start">
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="w-2 h-2 rounded-full ${online ? 'bg-ok' : 'bg-ink-subtle'}"></span>
-                  <h4 class="text-sm font-semibold text-ink">${c.nombre}</h4>
+          <div class="border ${bordeTarjeta} rounded-lg p-4 space-y-3 transition-all">
+            ${avisoSolicitoHtml}
+            <div class="flex justify-between items-start gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="w-2 h-2 rounded-full ${online ? 'bg-ok' : 'bg-ink-subtle'} shrink-0"></span>
+                  <h4 class="text-sm font-semibold text-ink truncate">${c.nombre}</h4>
+                  ${badgeEstadoHtml}
                 </div>
-                <p class="text-xs text-ink-muted font-mono mt-0.5">${c.telefono || 'Sin teléfono'} · ${c.vehiculo || 'Moto'} (${c.placa || 'S/P'})</p>
+                <p class="text-xs text-ink-muted font-mono mt-1">${c.telefono || 'Sin teléfono'} · ${c.vehiculo || 'Moto'} (${c.placa || 'S/P'})</p>
               </div>
-              <span class="bg-surface-subtle text-ink border border-line font-mono font-semibold text-[11px] px-2 py-0.5 rounded">${c.codigo || 'FLASH'}</span>
+              <button type="button" onclick="copiarCodigoChofer('${codigoMostrar}')" title="Clic para copiar código" class="bg-surface-subtle hover:bg-canvas text-ink border border-line-strong font-mono font-bold text-xs px-2.5 py-1 rounded inline-flex items-center gap-1 shrink-0 transition-colors">
+                <span>${codigoMostrar}</span>
+                <span class="material-symbols-outlined text-[13px] text-ink-muted">content_copy</span>
+              </button>
             </div>
 
             <div class="grid grid-cols-2 gap-2 text-xs">
@@ -2167,15 +2212,49 @@
               </div>
             </div>
 
-            <div class="flex gap-1.5 pt-1">
-              <button onclick="liquidarBalanceChofer('${c.id}')" class="flex-1 bg-surface border border-line-strong hover:bg-ok-soft hover:text-ok hover:border-ok/30 text-ink font-medium py-1.5 rounded-md text-xs transition-colors">Liquidar Pagos</button>
-              <a href="https://wa.me/${formatearTelefonoWS(c.telefono)}" target="_blank" class="bg-surface border border-line-strong hover:bg-ok-soft text-ok px-3 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1 transition-colors">
-                <span class="material-symbols-outlined text-[15px]">chat</span> WS
-              </a>
+            ${btnAutorizarHtml}
+
+            <div class="flex gap-1.5 pt-0.5">
+              <button type="button" onclick="liquidarBalanceChofer('${c.id}')" class="flex-1 bg-surface border border-line-strong hover:bg-ok-soft hover:text-ok hover:border-ok/30 text-ink font-medium py-1.5 rounded-md text-xs transition-colors">Liquidar Pagos</button>
+              <button type="button" onclick="enviarCodigoChoferWhatsApp('${c.id}')" title="Enviar código por WhatsApp" class="bg-surface border border-line-strong hover:bg-ok-soft text-ok px-3 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1 transition-colors">
+                <span class="material-symbols-outlined text-[15px]">chat</span> ${esPendiente ? 'Enviar Código' : 'WS'}
+              </button>
             </div>
           </div>
         `;
       }).join('');
+    }
+
+    function copiarCodigoChofer(codigo) {
+      if (!codigo || codigo === 'SIN-COD') return;
+      navigator.clipboard.writeText(codigo);
+      mostrarToast(`Código ${codigo} copiado al portapapeles`, '📋');
+    }
+
+    async function autorizarChoferAdmin(choferId) {
+      if (!pb || !choferId) return;
+      const col = window._coleccionChoferesActiva || 'choferes';
+      try {
+        await ejecutarConReauthPB(() => pb.collection(col).update(choferId, {
+          estado: 'autorizado',
+          solicito_codigo: false
+        }));
+        await cargarChoferes();
+        mostrarToast('Chofer autorizado y habilitado en tiempo real', '✅');
+      } catch (err) {
+        mostrarToast('Error al autorizar chofer: ' + err.message, '❌');
+      }
+    }
+
+    function enviarCodigoChoferWhatsApp(choferId) {
+      const c = state.choferes.find(x => x.id === choferId);
+      if (!c) return;
+      const codigo = c.codigoAceptacion || c.codigo || 'FLASH';
+      const tel = formatearTelefonoWS(c.telefono);
+      const msg = c.estado === 'pendiente' || !c.estado
+        ? `🛵 *PEDIDOS FLASH NIRGUA*%0A¡Hola *${c.nombre}*! Tu código de activación para ingresar a la App de Choferes es: *${codigo}*%0A%0AIngrésalo en la pantalla de verificación para activar tu turno.`
+        : `🛵 *PEDIDOS FLASH NIRGUA*%0A¡Hola *${c.nombre}*! Tu cuenta ya está *AUTORIZADA* (Código: *${codigo}*).`;
+      window.open(`https://wa.me/${tel}?text=${msg}`, '_blank');
     }
 
     function abrirModalNuevoChofer() {
@@ -2185,23 +2264,28 @@
     async function guardarNuevoChoferAdmin(e) {
       e.preventDefault();
       if (!pb) return;
+      const codigoIngresado = document.getElementById('chofer-nuevo-codigo').value.trim().toUpperCase();
       const data = {
         nombre: document.getElementById('chofer-nuevo-nombre').value.trim(),
         telefono: document.getElementById('chofer-nuevo-tel').value.trim(),
-        codigo: document.getElementById('chofer-nuevo-codigo').value.trim().toUpperCase(),
+        codigoAceptacion: codigoIngresado,
+        codigo: codigoIngresado,
+        estado: 'autorizado',
+        solicito_codigo: false,
         vehiculo: document.getElementById('chofer-nuevo-vehiculo').value,
         placa: document.getElementById('chofer-nuevo-placa').value.trim(),
         balance_ganancias: 0,
         balance_reembolsos: 0,
         en_linea: false,
+        enLinea: false,
         activo: true
       };
       try {
-        await ejecutarConReauthPB(() => pb.collection(window._coleccionChoferesActiva || 'repartidores').create(data));
+        await ejecutarConReauthPB(() => pb.collection(window._coleccionChoferesActiva || 'choferes').create(data));
         document.getElementById('modal-nuevo-chofer').classList.add('hidden');
         e.target.reset();
         await cargarChoferes();
-        mostrarToast('Chofer registrado y sincronizado en PocketBase', '🛵');
+        mostrarToast('Chofer registrado, autorizado y sincronizado en PocketBase', '🛵');
       } catch (err) {
         mostrarToast('Error registrando chofer: ' + err.message, '❌');
       }
@@ -2213,7 +2297,7 @@
       const nuevaGan = Number(c.balance_ganancias || 0) + Number(gananciaAdd || 0);
       const nuevoReemb = Number(c.balance_reembolsos || 0) + Number(reembolsoAdd || 0);
       try {
-        await ejecutarConReauthPB(() => pb.collection(window._coleccionChoferesActiva || 'repartidores').update(choferId, {
+        await ejecutarConReauthPB(() => pb.collection(window._coleccionChoferesActiva || 'choferes').update(choferId, {
           balance_ganancias: Number(nuevaGan.toFixed(2)),
           balance_reembolsos: Number(nuevoReemb.toFixed(2))
         }));
@@ -2224,7 +2308,7 @@
     async function liquidarBalanceChofer(choferId) {
       if (!pb) return;
       try {
-        await ejecutarConReauthPB(() => pb.collection(window._coleccionChoferesActiva || 'repartidores').update(choferId, { balance_ganancias: 0, balance_reembolsos: 0 }));
+        await ejecutarConReauthPB(() => pb.collection(window._coleccionChoferesActiva || 'choferes').update(choferId, { balance_ganancias: 0, balance_reembolsos: 0 }));
         await cargarChoferes();
         mostrarToast('Balances del chofer liquidados a $0.00', '💸');
       } catch (e) {}
