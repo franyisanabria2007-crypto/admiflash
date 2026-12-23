@@ -437,6 +437,11 @@
             <span id="txt-conexion-pb">Conectando PocketBase...</span>
           </div>
 
+          <button type="button" id="btn-activar-push-admin" onclick="activarNotificacionesSegundoPlanoAdmin()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-ink text-surface text-xs font-medium hover:bg-ink-muted transition-colors">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">notifications_active</span>
+            <span>Activar Alertas</span>
+          </button>
+
           <a id="btn-header-mi-ws" href="https://wa.me/584141596653" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-line-strong text-xs font-medium text-ink hover:bg-surface-subtle transition-colors">
             <span class="material-symbols-outlined text-[16px] text-ok" aria-hidden="true">chat</span>
             <span>Mi WhatsApp</span>
@@ -871,6 +876,25 @@
                 </div>
                 <button type="submit" class="w-full bg-ok hover:opacity-95 text-surface font-medium py-2.5 rounded-md transition-opacity">Guardar WhatsApp</button>
               </form>
+            </div>
+
+            <!-- NOTIFICACIONES PUSH EN SEGUNDO PLANO (WEB PUSH) -->
+            <div class="bg-surface border border-line rounded-lg p-5 space-y-4 md:col-span-2">
+              <div class="flex items-center justify-between border-b border-line pb-3">
+                <h3 class="text-sm font-semibold text-ink">Notificaciones Push en Segundo Plano (Admin)</h3>
+                <span class="text-[11px] font-mono bg-info-soft text-info px-2.5 py-0.5 rounded-full font-medium">Service Worker · Web Push</span>
+              </div>
+              <form onsubmit="guardarVapidAdmin(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs items-end">
+                <div class="sm:col-span-2">
+                  <label class="block font-medium text-ink mb-1">Clave Pública VAPID (Base64URL)</label>
+                  <input type="text" id="cfg-vapid-public-key" placeholder="Pega aquí tu VAPID Public Key..." class="w-full bg-surface border border-line-strong rounded-md px-3 py-2 text-ink font-mono focus:outline-none focus:border-ink">
+                </div>
+                <div class="flex gap-2">
+                  <button type="submit" class="flex-1 bg-ink hover:bg-ink-muted text-surface font-medium py-2 px-3 rounded-md transition-colors">Guardar Clave</button>
+                  <button type="button" onclick="activarNotificacionesSegundoPlanoAdmin()" class="bg-ok hover:opacity-95 text-surface font-medium py-2 px-3 rounded-md transition-opacity">Activar Push</button>
+                </div>
+              </form>
+              <p class="text-xs text-ink-muted">Guarda tu clave pública VAPID y pulsa <strong>Activar Push</strong> para recibir alertas de nuevas órdenes incluso con la pestaña en segundo plano o cerrada (requiere <code class="font-mono bg-surface-subtle px-1 py-0.5 rounded border border-line">sw.js</code> en la misma carpeta y tu servidor enviando el push).</p>
             </div>
 
             <!-- CONTRASEÑA ADMIN -->
@@ -1582,6 +1606,13 @@
       document.getElementById('txt-alerta-dir').textContent = p.direccion_entrega || p.direccion || p.destino || 'Nirgua';
 
       document.getElementById('modal-alerta-nuevo-pedido-admin').classList.remove('hidden');
+      if (typeof mostrarNotificacionLocalOS === 'function') {
+        mostrarNotificacionLocalOS(
+          `🚨 Nueva Orden ${codigo} ($${total})`,
+          `${p.cliente_nombre || p.cliente || 'Cliente'} • ${p.direccion_entrega || p.direccion || p.destino || 'Nirgua'}`,
+          p.id
+        );
+      }
       if (state.config.auto_abrir_ws) {
         abrirNotificacionPedidoEnWhatsAppAdmin();
       }
@@ -2909,6 +2940,110 @@
 
     function cerrarSesionAdmin() {
       document.getElementById('modal-login-admin').classList.remove('hidden');
+    }
+
+
+    // ================= NOTIFICACIONES EN SEGUNDO PLANO (WEB PUSH ADMIN) =================
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = window.atob(base64);
+      const outputArray = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; ++i) {
+        outputArray[i] = rawData.charCodeAt(i);
+      }
+      return outputArray;
+    }
+
+    async function registrarServiceWorkerAdmin() {
+      if (!('serviceWorker' in navigator)) return null;
+      try {
+        const reg = await navigator.serviceWorker.register('./sw.js');
+        navigator.serviceWorker.addEventListener('message', (event) => {
+          if (event.data && event.data.type === 'ABRIR_PEDIDO_ADMIN' && event.data.pedidoId) {
+            if (typeof abrirModalDetallePedido === 'function') {
+              abrirModalDetallePedido(event.data.pedidoId);
+            }
+          }
+        });
+        return reg;
+      } catch (err) {
+        console.warn('No se pudo registrar sw.js:', err);
+        return null;
+      }
+    }
+
+    async function mostrarNotificacionLocalOS(titulo, cuerpo, pedidoId) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const options = {
+        body: cuerpo,
+        tag: pedidoId ? `pf-orden-${pedidoId}` : 'pf-admin-orden',
+        renotify: true,
+        requireInteraction: true,
+        vibrate: [300, 100, 300],
+        data: { url: './index.html', pedidoId: pedidoId || null }
+      };
+      try {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg && reg.showNotification) {
+          await reg.showNotification(titulo, options);
+        } else {
+          new Notification(titulo, options);
+        }
+      } catch (e) {
+        try { new Notification(titulo, options); } catch (_) {}
+      }
+    }
+
+    function guardarVapidAdmin(e) {
+      e.preventDefault();
+      const key = (document.getElementById('cfg-vapid-public-key').value || '').trim();
+      localStorage.setItem('pf_vapid_public_key', key);
+      mostrarToast('Clave pública VAPID guardada', '🔑');
+    }
+
+    async function activarNotificacionesSegundoPlanoAdmin() {
+      if (!('Notification' in window)) {
+        mostrarToast('Este navegador no soporta notificaciones', '⚠️');
+        return;
+      }
+      const permiso = await Notification.requestPermission();
+      if (permiso !== 'granted') {
+        mostrarToast('Permiso de notificaciones denegado', '❌');
+        return;
+      }
+
+      const reg = await registrarServiceWorkerAdmin();
+      const inpVapid = document.getElementById('cfg-vapid-public-key');
+      const vapidKey = ((inpVapid && inpVapid.value) || localStorage.getItem('pf_vapid_public_key') || '').trim();
+
+      if (reg && 'pushManager' in reg && vapidKey) {
+        try {
+          const sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(vapidKey)
+          });
+          localStorage.setItem('pf_admin_push_sub', JSON.stringify(sub));
+          if (pb) {
+            try {
+              await ejecutarConReauthPB(() => pb.collection('push_subscriptions').create({
+                rol: 'admin',
+                endpoint: sub.endpoint,
+                subscription: sub.toJSON ? sub.toJSON() : JSON.parse(JSON.stringify(sub)),
+                activo: true
+              }));
+            } catch (errPb) {
+              console.warn('Crea la colección push_subscriptions en PocketBase para guardar la suscripción:', errPb.message);
+            }
+          }
+          mostrarToast('Push en segundo plano activado para Admin', '🔔');
+        } catch (errSub) {
+          console.warn('Error suscribiendo Web Push:', errSub);
+          mostrarToast('Notificaciones locales activadas (revisa tu clave VAPID)', '🔔');
+        }
+      } else {
+        mostrarToast('Notificaciones locales activadas (pega tu clave VAPID en Ajustes para Push cerrada)', '🔔');
+      }
     }
 
     document.addEventListener('DOMContentLoaded', () => {
