@@ -1,13 +1,25 @@
 {
-  "background_color": "#ffffff",
-  "dir": "ltr",
+  "name": "Pedidos Flash — Panel Admin",
+  "short_name": "PF Admin",
+  "description": "Panel de administración y control en tiempo real de Pedidos Flash Nirgua con notificaciones instantáneas.",
+  "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "name": "Pedidos Flash Admin",
+  "background_color": "#F6F7F9",
+  "theme_color": "#111827",
   "orientation": "any",
-  "scope": "/",
-  "short_name": "Pedidos Flash Admin",
-  "start_url": "/",
-  "theme_color": "#ffffff",
-  "id": "Pedidos Flash ",
-  "description": "Plataforma de delivery, compras y transporte rápido en Nirgua, Yaracuy."
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%23111827'/%3E%3Ctext x='96' y='124' font-family='Arial,sans-serif' font-size='84' font-weight='800' text-anchor='middle' fill='%23FFFFFF'%3EPF%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%23111827'/%3E%3Ctext x='256' y='326' font-family='Arial,sans-serif' font-size='220' font-weight='800' text-anchor='middle' fill='%23FFFFFF'%3EPF%3C/text%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }

@@ -4,6 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Pedidos Flash — Panel de Administración & Control</title>
+  <meta name="theme-color" content="#111827">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PF Admin">
+  <link rel="manifest" href="./manifest.json">
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
@@ -104,12 +109,8 @@
       margin-bottom: 3px;
       letter-spacing: 0.2px;
     }
-    .pf-pin-badge.destino {
-      background: #FF4B3A;
-    }
-    .pf-pin-badge.chofer {
-      background: #047857;
-    }
+    .pf-pin-badge.destino { background: #FF4B3A; }
+    .pf-pin-badge.chofer { background: #047857; }
     .pf-pin-bubble {
       width: 38px;
       height: 38px;
@@ -122,15 +123,9 @@
       box-shadow: 0 6px 16px rgba(15, 23, 42, 0.35);
       transition: transform 0.18s ease;
     }
-    .pf-pin-bubble.origen {
-      background: linear-gradient(135deg, #0B1E36 0%, #1D4ED8 100%);
-    }
-    .pf-pin-bubble.destino {
-      background: linear-gradient(135deg, #FF4B3A 0%, #E11D48 100%);
-    }
-    .pf-pin-bubble.chofer {
-      background: linear-gradient(135deg, #047857 0%, #059669 100%);
-    }
+    .pf-pin-bubble.origen { background: linear-gradient(135deg, #0B1E36 0%, #1D4ED8 100%); }
+    .pf-pin-bubble.destino { background: linear-gradient(135deg, #FF4B3A 0%, #E11D48 100%); }
+    .pf-pin-bubble.chofer { background: linear-gradient(135deg, #047857 0%, #059669 100%); }
     .pf-pin-tail {
       width: 0;
       height: 0;
@@ -155,15 +150,77 @@
       70% { transform: scale(1.75); opacity: 0; }
       100% { transform: scale(1.75); opacity: 0; }
     }
+    @keyframes campanaRing {
+      0%, 100% { transform: rotate(0deg); }
+      15% { transform: rotate(18deg); }
+      30% { transform: rotate(-16deg); }
+      45% { transform: rotate(12deg); }
+      60% { transform: rotate(-8deg); }
+      75% { transform: rotate(4deg); }
+    }
+    .bell-ring { animation: campanaRing 0.9s ease-in-out 2; transform-origin: top center; }
   </style>
 </head>
 <body class="bg-canvas text-ink font-sans antialiased selection:bg-brand-soft selection:text-brand">
 
   <!-- TOAST NOTIFICACIONES -->
-  <div id="toast-admin" class="fixed bottom-5 right-5 z-[200] bg-ink text-surface px-4 py-3 rounded-lg shadow-lg text-xs font-medium flex items-center gap-2.5 hidden transition-all">
+  <div id="toast-admin" class="fixed bottom-5 right-5 z-[220] bg-ink text-surface px-4 py-3 rounded-lg shadow-lg text-xs font-medium flex items-center gap-2.5 hidden transition-all max-w-sm">
     <span id="toast-icon">✅</span>
     <span id="toast-msg">Operación completada</span>
   </div>
+
+  <!-- TOAST EN VIVO DE MOVIMIENTO (ESQUINA SUPERIOR DERECHA) -->
+  <div id="live-alert-stack" class="fixed top-16 right-4 z-[210] flex flex-col gap-2 w-80 max-w-[calc(100vw-2rem)] pointer-events-none"></div>
+
+  <!-- BACKDROP & DRAWER CENTRO DE NOTIFICACIONES -->
+  <div id="drawer-notificaciones-backdrop" onclick="cerrarCentroNotificaciones()" class="fixed inset-0 bg-ink/40 backdrop-blur-[2px] z-[180] hidden"></div>
+  <aside id="drawer-notificaciones" aria-label="Centro de notificaciones" class="fixed top-0 right-0 h-full w-full max-w-md bg-surface border-l border-line shadow-2xl z-[190] flex flex-col translate-x-full transition-transform duration-200">
+    <div class="px-4 py-3.5 border-b border-line flex items-center justify-between gap-2">
+      <div>
+        <h3 class="text-sm font-semibold text-ink flex items-center gap-2">
+          <span>Centro de Movimientos</span>
+          <span id="drawer-unread-badge" class="hidden font-mono text-[10px] font-bold bg-danger text-surface px-2 py-0.5 rounded-full">0</span>
+        </h3>
+        <p class="text-[11px] text-ink-muted">Pedidos, pagos, choferes, clientes y gastos en vivo</p>
+      </div>
+      <button type="button" onclick="cerrarCentroNotificaciones()" class="w-8 h-8 rounded-md bg-surface-subtle hover:bg-canvas border border-line text-ink-muted hover:text-ink flex items-center justify-center" aria-label="Cerrar notificaciones">✕</button>
+    </div>
+
+    <div class="px-4 py-2.5 border-b border-line bg-surface-subtle flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+        <button type="button" onclick="filtrarNotificaciones('todas')" id="nfil-todas" class="btn-nfil px-2.5 py-1 rounded text-[11px] font-medium bg-ink text-surface whitespace-nowrap">Todas</button>
+        <button type="button" onclick="filtrarNotificaciones('pedidos')" id="nfil-pedidos" class="btn-nfil px-2.5 py-1 rounded text-[11px] font-medium text-ink-muted hover:text-ink whitespace-nowrap">Pedidos</button>
+        <button type="button" onclick="filtrarNotificaciones('pagos')" id="nfil-pagos" class="btn-nfil px-2.5 py-1 rounded text-[11px] font-medium text-ink-muted hover:text-ink whitespace-nowrap">Pagos</button>
+        <button type="button" onclick="filtrarNotificaciones('choferes')" id="nfil-choferes" class="btn-nfil px-2.5 py-1 rounded text-[11px] font-medium text-ink-muted hover:text-ink whitespace-nowrap">Choferes</button>
+        <button type="button" onclick="filtrarNotificaciones('clientes')" id="nfil-clientes" class="btn-nfil px-2.5 py-1 rounded text-[11px] font-medium text-ink-muted hover:text-ink whitespace-nowrap">Clientes</button>
+      </div>
+    </div>
+
+    <div class="px-4 py-2 border-b border-line flex items-center justify-between gap-2 text-[11px]">
+      <button type="button" onclick="probarNotificacionCompleta()" class="inline-flex items-center gap-1 font-medium text-info hover:underline">
+        <span class="material-symbols-outlined text-[14px]">notifications_active</span> Probar alerta
+      </button>
+      <div class="flex items-center gap-3">
+        <button type="button" onclick="marcarTodasNotificacionesLeidas()" class="font-medium text-ink-muted hover:text-ink">Marcar leídas</button>
+        <button type="button" onclick="limpiarHistorialNotificaciones()" class="font-medium text-danger hover:underline">Limpiar</button>
+      </div>
+    </div>
+
+    <div id="lista-notificaciones-drawer" class="flex-1 overflow-y-auto divide-y divide-line p-0">
+      <div class="p-8 text-center text-xs text-ink-muted">
+        Sin movimientos registrados aún. Cualquier pedido, cambio de estado, pago o registro aparecerá aquí en vivo.
+      </div>
+    </div>
+
+    <div class="p-3 border-t border-line bg-surface-subtle flex items-center justify-between gap-2 text-[11px]">
+      <span id="drawer-status-permiso" class="text-ink-muted flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-warn"></span> Alertas del navegador pendientes
+      </span>
+      <button type="button" onclick="cerrarCentroNotificaciones(); cambiarPestana('ajustes'); document.getElementById('card-config-notificaciones').scrollIntoView({ behavior: 'smooth' });" class="font-semibold text-ink hover:underline inline-flex items-center gap-1">
+        <span class="material-symbols-outlined text-[14px]">settings</span> Configurar WS & 24/7
+      </button>
+    </div>
+  </aside>
 
   <!-- MODAL VISOR FOTO GRANDE (FACTURA CHOFER) -->
   <div id="modal-visor-foto" class="fixed inset-0 bg-ink/70 backdrop-blur-sm z-[150] flex items-center justify-center p-4 hidden" onclick="this.classList.add('hidden')">
@@ -399,8 +456,8 @@
 
             <button type="button" id="tab-admin-ajustes" onclick="cambiarPestana('ajustes')" class="nav-item flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-ink-muted hover:text-ink hover:bg-surface-subtle font-medium text-[13px] whitespace-nowrap transition-colors">
               <span class="flex items-center gap-2">
-                <span class="material-symbols-outlined text-[17px]" aria-hidden="true">settings</span>
-                <span>Conexión & WS</span>
+                <span class="material-symbols-outlined text-[17px]" aria-hidden="true">notifications_active</span>
+                <span>Alertas & WS</span>
               </span>
             </button>
           </div>
@@ -424,33 +481,59 @@
     <div class="flex-1 flex flex-col min-w-0">
 
       <!-- CABECERA -->
-      <header class="bg-surface border-b border-line px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-30">
+      <header class="bg-surface border-b border-line px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30">
         <div class="flex items-center gap-2 text-sm">
           <span class="text-ink-muted">Panel</span>
           <span class="text-line-strong" aria-hidden="true">/</span>
           <h2 id="page-title" class="font-semibold text-ink">Historial y Órdenes</h2>
         </div>
 
-        <div class="flex items-center gap-3">
-          <div id="indicador-conexion-pb" class="inline-flex items-center gap-1.5 text-xs font-medium text-warn">
+        <div class="flex flex-wrap items-center gap-2">
+          <div id="indicador-conexion-pb" class="inline-flex items-center gap-1.5 text-xs font-medium text-warn pr-1">
             <span id="dot-conexion-pb" class="w-1.5 h-1.5 rounded-full bg-warn animate-ping" aria-hidden="true"></span>
             <span id="txt-conexion-pb">Conectando PocketBase...</span>
           </div>
 
-          <button type="button" id="btn-activar-push-admin" onclick="activarNotificacionesSegundoPlanoAdmin()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-ink text-surface text-xs font-medium hover:bg-ink-muted transition-colors">
-            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">notifications_active</span>
-            <span>Activar Alertas</span>
+          <button type="button" id="btn-header-activar-alertas" onclick="solicitarPermisoNotificaciones(true)" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-warn-soft border border-warn/30 text-warn text-xs font-medium hover:opacity-90 transition-opacity" title="Activar notificaciones en segundo plano">
+            <span class="material-symbols-outlined text-[15px]" id="ico-header-alertas">notifications_off</span>
+            <span id="txt-header-alertas" class="hidden sm:inline">Activar Alertas</span>
           </button>
 
-          <a id="btn-header-mi-ws" href="https://wa.me/584141596653" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-line-strong text-xs font-medium text-ink hover:bg-surface-subtle transition-colors">
+          <button type="button" id="btn-notif-sound-toggle" onclick="alternarSonidoRapido()" class="p-1.5 rounded-md bg-surface border border-line-strong text-ink hover:bg-surface-subtle transition-colors" title="Activar / Silenciar sonido de alertas">
+            <span class="material-symbols-outlined text-[17px]" id="ico-notif-sound">volume_up</span>
+          </button>
+
+          <button type="button" id="btn-notif-bell" onclick="abrirCentroNotificaciones()" class="relative inline-flex items-center gap-1 p-1.5 rounded-md bg-surface border border-line-strong text-ink hover:bg-surface-subtle transition-colors" title="Ver historial de movimientos y alertas">
+            <span class="material-symbols-outlined text-[17px]" id="ico-notif-bell">notifications</span>
+            <span id="badge-notif-count" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-danger text-surface text-[10px] font-mono font-bold flex items-center justify-center shadow">0</span>
+          </button>
+
+          <a id="btn-header-mi-ws" href="https://wa.me/584141596653" target="_blank" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-surface border border-line-strong text-xs font-medium text-ink hover:bg-surface-subtle transition-colors">
             <span class="material-symbols-outlined text-[16px] text-ok" aria-hidden="true">chat</span>
-            <span>Mi WhatsApp</span>
+            <span class="hidden sm:inline">Mi WhatsApp</span>
           </a>
         </div>
       </header>
 
       <!-- CUERPO -->
       <main class="flex-1 p-4 sm:p-6 max-w-6xl w-full mx-auto flex flex-col gap-6">
+
+        <!-- BANNER ACTIVO SI FALTAN PERMISOS DE NOTIFICACIÓN -->
+        <div id="banner-activar-notificaciones" class="bg-info-soft border border-info/25 rounded-lg p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 hidden">
+          <div class="flex items-start gap-3">
+            <span class="w-8 h-8 rounded-md bg-info/15 text-info flex items-center justify-center shrink-0 mt-0.5">
+              <span class="material-symbols-outlined text-[18px]">notifications_active</span>
+            </span>
+            <div>
+              <h4 class="text-xs font-semibold text-ink">Activa las notificaciones para recibir CUALQUIER movimiento al instante</h4>
+              <p class="text-[11px] text-ink-muted">Te avisará con sonido, ventana del sistema (aunque estés en otra app o pestaña) y puedes activar <strong>WhatsApp automático + Push 24/7 con la app cerrada</strong> en Alertas & WS.</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+            <button type="button" onclick="solicitarPermisoNotificaciones(true)" class="flex-1 sm:flex-none bg-info hover:opacity-95 text-surface font-medium px-3.5 py-2 rounded-md text-xs transition-opacity whitespace-nowrap">Activar Ahora</button>
+            <button type="button" onclick="cambiarPestana('ajustes')" class="bg-surface border border-line-strong hover:bg-canvas text-ink font-medium px-3 py-2 rounded-md text-xs whitespace-nowrap">Configurar WS</button>
+          </div>
+        </div>
 
         <!-- RESUMEN FINANCIERO UNIFICADO -->
         <section aria-label="Balance del día" class="bg-surface border border-line rounded-lg overflow-hidden">
@@ -486,7 +569,7 @@
               <span>Pedidos totales: <strong id="metrica-pedidos" class="font-mono font-medium text-ink tabular-nums">0</strong></span>
               <span>Clientes registrados: <strong id="metrica-clientes-registrados" class="font-mono font-medium text-ink tabular-nums">0</strong></span>
             </div>
-            <span class="text-ink-subtle">Sincronización en vivo PocketBase</span>
+            <span id="lbl-notif-summary-bar" class="text-ink-subtle">Sincronización en vivo PocketBase</span>
           </div>
         </section>
 
@@ -821,9 +904,193 @@
           </div>
         </section>
 
-        <!-- ================= PESTAÑA: CONEXIÓN POCKETBASE & WHATSAPP ================= -->
+        <!-- ================= PESTAÑA: ALERTAS 24/7, WHATSAPP & CONEXIÓN POCKETBASE ================= -->
         <section id="sec-admin-ajustes" class="hidden">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+            <!-- NUEVA TARJETA PRINCIPAL: NOTIFICACIONES EN VIVO, SEGUNDO PLANO, WHATSAPP AUTOMÁTICO & PUSH 24/7 -->
+            <div id="card-config-notificaciones" class="bg-surface border border-line rounded-lg p-5 space-y-5 md:col-span-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+                <div>
+                  <h3 class="text-sm font-semibold text-ink flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[18px] text-brand">notifications_active</span>
+                    Sistema de Notificaciones en Vivo, Segundo Plano & WhatsApp Automático
+                  </h3>
+                  <p class="text-xs text-ink-muted mt-0.5">Recibe alertas de cada movimiento aunque estés en otra app o con el navegador minimizado — y con ntfy / CallMeBot te llegan 24/7 incluso con la app completamente cerrada.</p>
+                </div>
+                <span id="badge-estado-notif-panel" class="text-[11px] font-medium bg-warn-soft text-warn px-2.5 py-1 rounded-full">Permiso pendiente</span>
+              </div>
+
+              <form onsubmit="guardarConfigNotificaciones(event)" class="space-y-5 text-xs">
+
+                <!-- 1. ALERTAS DEL NAVEGADOR + SONIDO -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <div class="bg-surface-subtle p-4 rounded-lg border border-line space-y-3">
+                    <h4 class="font-semibold text-ink flex items-center gap-1.5">
+                      <span class="material-symbols-outlined text-[16px] text-info">desktop_windows</span>
+                      1. Notificaciones del Sistema (PC / Android)
+                    </h4>
+                    <div class="space-y-2">
+                      <label class="flex items-center gap-2.5 cursor-pointer">
+                        <input type="checkbox" id="cfg-notif-browser" class="w-4 h-4 rounded border-line-strong text-ink focus:ring-ink">
+                        <span class="font-medium text-ink">Mostrar notificación del sistema (Service Worker)</span>
+                      </label>
+                      <label class="flex items-center gap-2.5 cursor-pointer">
+                        <input type="checkbox" id="cfg-notif-titulo" class="w-4 h-4 rounded border-line-strong text-ink focus:ring-ink">
+                        <span class="font-medium text-ink">Parpadear título de la pestaña con contador</span>
+                      </label>
+                      <label class="flex items-center gap-2.5 cursor-pointer">
+                        <input type="checkbox" id="cfg-notif-wakelock" class="w-4 h-4 rounded border-line-strong text-ink focus:ring-ink">
+                        <span class="font-medium text-ink">Mantener pantalla encendida (modo despacho)</span>
+                      </label>
+                    </div>
+                    <div class="flex flex-wrap gap-2 pt-1">
+                      <button type="button" onclick="solicitarPermisoNotificaciones(true)" class="bg-ink hover:bg-ink-muted text-surface font-medium px-3 py-1.5 rounded-md transition-colors">Activar permiso ahora</button>
+                      <button type="button" onclick="probarNotificacionCompleta()" class="bg-surface border border-line-strong hover:bg-canvas text-ink font-medium px-3 py-1.5 rounded-md transition-colors">Probar alerta</button>
+                    </div>
+                  </div>
+
+                  <div class="bg-surface-subtle p-4 rounded-lg border border-line space-y-3">
+                    <h4 class="font-semibold text-ink flex items-center gap-1.5">
+                      <span class="material-symbols-outlined text-[16px] text-brand">volume_up</span>
+                      2. Sonido de Alerta
+                    </h4>
+                    <label class="flex items-center gap-2.5 cursor-pointer">
+                      <input type="checkbox" id="cfg-notif-sonido" class="w-4 h-4 rounded border-line-strong text-ink focus:ring-ink">
+                      <span class="font-medium text-ink">Reproducir sonido automático en cada movimiento</span>
+                    </label>
+                    <div class="grid grid-cols-2 gap-2">
+                      <div>
+                        <label class="block text-[11px] font-medium text-ink-muted mb-1">Estilo de tono</label>
+                        <select id="cfg-notif-tono" class="w-full bg-surface border border-line-strong rounded-md px-2.5 py-1.5 text-ink">
+                          <option value="urgente">Urgente (Campana triple)</option>
+                          <option value="sirena">Sirena fuerte (Despacho)</option>
+                          <option value="suave">Suave (Chime limpio)</option>
+                        </select>
+                      </div>
+                      <div class="flex items-end">
+                        <button type="button" onclick="reproducirSonidoAlerta('nuevo_pedido', true)" class="w-full bg-surface border border-line-strong hover:bg-canvas text-ink font-medium py-1.5 px-3 rounded-md transition-colors">Probar sonido</button>
+                      </div>
+                    </div>
+                    <p class="text-[11px] text-ink-muted">Nota: toca cualquier parte de la página una vez al abrirla para que el navegador habilite el audio.</p>
+                  </div>
+                </div>
+
+                <!-- 2. QUÉ MOVIMIENTOS NOTIFICAR -->
+                <div class="bg-surface-subtle p-4 rounded-lg border border-line space-y-3">
+                  <h4 class="font-semibold text-ink flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-[16px] text-ink">checklist</span>
+                    3. ¿Qué movimientos quieres que te notifiquen?
+                  </h4>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="ev-nuevo-pedido" class="w-4 h-4 rounded border-line-strong text-ink focus:ring-ink"><span><strong>Nuevo pedido</strong> recibido</span></label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="ev-estado-pedido" class="w-4 h-4 rounded border-line-strong text-ink focus:ring-ink"><span><strong>Cambio de estado</strong> del pedido</span></label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="ev-chofer-asignado" class="w-4 h-4 rounded border-line-strong text-ink focus:ring-ink"><span><strong>Chofer asignado</strong> / cambiado</span></label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="ev-pago-tienda" class="w-4 h-4 rounded border-line-strong text-ink focus:ring-ink"><span><strong>Pago / reembolso</strong> en tienda</span></label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="ev-factura" class="w-4 h-4 rounded border-line-strong text-ink focus:ring-ink"><span><strong>Factura / ticket</strong> subido o auditado</span></label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="ev-monto-cambiado" class="w-4 h-4 rounded border-line-strong text-ink focus:ring-ink"><span><strong>Cambios</strong> de monto o Punto A</span></label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="ev-chofer-evento" class="w-4 h-4 rounded border-line-strong text-ink focus:ring-ink"><span><strong>Choferes</strong> (nuevo, código, línea)</span></label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="ev-cliente-nuevo" class="w-4 h-4 rounded border-line-strong text-ink focus:ring-ink"><span><strong>Nuevo cliente</strong> registrado</span></label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="ev-otros" class="w-4 h-4 rounded border-line-strong text-ink focus:ring-ink"><span><strong>Comercios / gastos</strong> nuevos</span></label>
+                  </div>
+                </div>
+
+                <!-- 3. WHATSAPP AUTOMÁTICO EN SEGUNDO PLANO -->
+                <div class="bg-ok-soft/40 p-4 rounded-lg border border-ok/30 space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h4 class="font-semibold text-ink flex items-center gap-1.5">
+                      <span class="material-symbols-outlined text-[16px] text-ok">chat</span>
+                      4. WhatsApp Automático (Envía mensaje real sin abrir pestaña)
+                    </h4>
+                    <span class="text-[10px] font-mono bg-surface border border-ok/30 text-ok px-2 py-0.5 rounded-full">CallMeBot / Webhook</span>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label class="block font-medium text-ink mb-1">Proveedor WhatsApp</label>
+                      <select id="cfg-ws-provider" onchange="actualizarCamposProveedorWS()" class="w-full bg-surface border border-line-strong rounded-md px-3 py-2 text-ink">
+                        <option value="desactivado">Desactivado (solo botón manual)</option>
+                        <option value="callmebot">CallMeBot (Gratis - WhatsApp personal)</option>
+                        <option value="webhook">Webhook JSON (Worker / Evolution / UltraMsg / n8n)</option>
+                      </select>
+                    </div>
+                    <div id="wrap-ws-callmebot-tel" class="hidden">
+                      <label class="block font-medium text-ink mb-1">Número WhatsApp (con 58)</label>
+                      <input type="text" id="cfg-callmebot-phone" placeholder="584141596653" class="w-full bg-surface border border-line-strong rounded-md px-3 py-2 text-ink font-mono">
+                    </div>
+                    <div id="wrap-ws-callmebot-key" class="hidden">
+                      <label class="block font-medium text-ink mb-1">API Key de CallMeBot</label>
+                      <input type="text" id="cfg-callmebot-apikey" placeholder="Ej: 1234567" class="w-full bg-surface border border-line-strong rounded-md px-3 py-2 text-ink font-mono">
+                    </div>
+                    <div id="wrap-ws-webhook-url" class="hidden sm:col-span-2">
+                      <label class="block font-medium text-ink mb-1">URL del Webhook (POST JSON)</label>
+                      <input type="url" id="cfg-ws-webhook-url" placeholder="https://tu-worker.workers.dev/notify" class="w-full bg-surface border border-line-strong rounded-md px-3 py-2 text-ink font-mono">
+                    </div>
+                    <div id="wrap-ws-webhook-token" class="hidden sm:col-span-3">
+                      <label class="block font-medium text-ink mb-1">Header Authorization / Token secreto (opcional)</label>
+                      <input type="password" id="cfg-ws-webhook-token" placeholder="Bearer ..." class="w-full bg-surface border border-line-strong rounded-md px-3 py-2 text-ink font-mono">
+                    </div>
+                  </div>
+
+                  <div id="info-callmebot" class="hidden bg-surface border border-line rounded-md p-3 text-[11px] text-ink-muted space-y-1">
+                    <p class="font-semibold text-ink">¿Cómo sacar tu API Key gratis de CallMeBot en 1 minuto?</p>
+                    <p>1. Agrega el contacto <strong class="font-mono text-ink">+34 644 71 98 39</strong> (o el número vigente en callmebot.com) en tu WhatsApp.</p>
+                    <p>2. Envíale este mensaje exacto: <code class="font-mono bg-surface-subtle px-1.5 py-0.5 rounded border border-line text-ink">I allow callmebot to send me messages</code></p>
+                    <p>3. Te responderá con tu <strong>API Key</strong>. Pégala arriba, guarda y pulsa <strong>Probar WhatsApp</strong>.</p>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="probarEnvioWhatsAppAuto()" class="bg-ok hover:opacity-95 text-surface font-medium px-3.5 py-1.5 rounded-md inline-flex items-center gap-1.5 transition-opacity">
+                      <span class="material-symbols-outlined text-[15px]">send</span> Probar WhatsApp
+                    </button>
+                    <span class="text-[11px] text-ink-muted">Nota: Para que llegue <strong>incluso con el panel cerrado</strong>, activa también el archivo <code class="font-mono">pb_hooks/notificaciones.pb.js</code> o Worker incluido.</span>
+                  </div>
+                </div>
+
+                <!-- 4. PUSH 24/7 CON LA APP CERRADA (NTFY.SH) -->
+                <div class="bg-info-soft/50 p-4 rounded-lg border border-info/25 space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h4 class="font-semibold text-ink flex items-center gap-1.5">
+                      <span class="material-symbols-outlined text-[16px] text-info">phonelink_ring</span>
+                      5. Push al Celular / PC 24/7 con la app CERRADA (ntfy.sh — Gratis)
+                    </h4>
+                    <span class="text-[10px] font-mono bg-surface border border-info/30 text-info px-2 py-0.5 rounded-full">Android · iOS · Windows</span>
+                  </div>
+                  <label class="flex items-center gap-2.5 cursor-pointer">
+                    <input type="checkbox" id="cfg-ntfy-enabled" class="w-4 h-4 rounded border-line-strong text-ink focus:ring-ink">
+                    <span class="font-medium text-ink">Enviar cada movimiento a mi canal privado de ntfy</span>
+                  </label>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label class="block font-medium text-ink mb-1">Servidor ntfy</label>
+                      <input type="url" id="cfg-ntfy-server" value="https://ntfy.sh" class="w-full bg-surface border border-line-strong rounded-md px-3 py-2 text-ink font-mono">
+                    </div>
+                    <div class="sm:col-span-2">
+                      <label class="block font-medium text-ink mb-1">Tema / Canal secreto (suscríbete a este mismo nombre en la app ntfy)</label>
+                      <div class="flex gap-2">
+                        <input type="text" id="cfg-ntfy-topic" placeholder="pf-nirgua-admin-xxxxxx" class="flex-1 bg-surface border border-line-strong rounded-md px-3 py-2 text-ink font-mono">
+                        <button type="button" onclick="generarTemaNtfy()" class="bg-surface border border-line-strong hover:bg-canvas text-ink font-medium px-3 py-2 rounded-md whitespace-nowrap">Generar</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="probarEnvioNtfy()" class="bg-info hover:opacity-95 text-surface font-medium px-3.5 py-1.5 rounded-md inline-flex items-center gap-1.5 transition-opacity">
+                      <span class="material-symbols-outlined text-[15px]">notifications_active</span> Probar Push ntfy
+                    </button>
+                    <button type="button" onclick="abrirCanalNtfy()" class="bg-surface border border-line-strong hover:bg-canvas text-ink font-medium px-3 py-1.5 rounded-md">Abrir canal en navegador</button>
+                  </div>
+                  <p class="text-[11px] text-ink-muted">Instala la app gratis <strong>ntfy</strong> en tu celular (Play Store / App Store) → toca <strong>+</strong> → escribe el mismo nombre de canal secreto de arriba. ¡Te sonará fuerte incluso con el teléfono bloqueado y Pedidos Flash cerrado!</p>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <button type="submit" class="btn-tactil bg-ink hover:bg-ink-muted text-surface font-medium px-5 py-2.5 rounded-md inline-flex items-center gap-2 transition-colors">
+                    <span class="material-symbols-outlined text-[16px]">save</span>
+                    <span>Guardar Configuración de Notificaciones</span>
+                  </button>
+                  <span class="text-[11px] text-ink-muted">También puedes copiar la misma clave/tema en <code class="font-mono">pb_hooks/notificaciones.pb.js</code> para disparo 100% servidor.</span>
+                </div>
+              </form>
+            </div>
 
             <!-- CONEXIÓN SERVIDOR POCKETBASE + AUTO LOGIN ADMIN -->
             <div class="bg-surface border border-line rounded-lg p-5 space-y-4 md:col-span-2">
@@ -871,30 +1138,11 @@
                 <div class="bg-surface-subtle p-3 rounded-md border border-line">
                   <label class="flex items-center gap-2.5 cursor-pointer">
                     <input type="checkbox" id="cfg-auto-abrir-ws" class="w-4 h-4 rounded border-line-strong text-ink focus:ring-ink cursor-pointer">
-                    <span class="font-medium text-ink text-xs">Abrir WhatsApp automáticamente al llegar una orden</span>
+                    <span class="font-medium text-ink text-xs">Abrir pestaña de WhatsApp al llegar una orden</span>
                   </label>
                 </div>
                 <button type="submit" class="w-full bg-ok hover:opacity-95 text-surface font-medium py-2.5 rounded-md transition-opacity">Guardar WhatsApp</button>
               </form>
-            </div>
-
-            <!-- NOTIFICACIONES PUSH EN SEGUNDO PLANO (WEB PUSH) -->
-            <div class="bg-surface border border-line rounded-lg p-5 space-y-4 md:col-span-2">
-              <div class="flex items-center justify-between border-b border-line pb-3">
-                <h3 class="text-sm font-semibold text-ink">Notificaciones Push en Segundo Plano (Admin)</h3>
-                <span class="text-[11px] font-mono bg-info-soft text-info px-2.5 py-0.5 rounded-full font-medium">Service Worker · Web Push</span>
-              </div>
-              <form onsubmit="guardarVapidAdmin(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs items-end">
-                <div class="sm:col-span-2">
-                  <label class="block font-medium text-ink mb-1">Clave Pública VAPID (Base64URL)</label>
-                  <input type="text" id="cfg-vapid-public-key" placeholder="Pega aquí tu VAPID Public Key..." class="w-full bg-surface border border-line-strong rounded-md px-3 py-2 text-ink font-mono focus:outline-none focus:border-ink">
-                </div>
-                <div class="flex gap-2">
-                  <button type="submit" class="flex-1 bg-ink hover:bg-ink-muted text-surface font-medium py-2 px-3 rounded-md transition-colors">Guardar Clave</button>
-                  <button type="button" onclick="activarNotificacionesSegundoPlanoAdmin()" class="bg-ok hover:opacity-95 text-surface font-medium py-2 px-3 rounded-md transition-opacity">Activar Push</button>
-                </div>
-              </form>
-              <p class="text-xs text-ink-muted">Guarda tu clave pública VAPID y pulsa <strong>Activar Push</strong> para recibir alertas de nuevas órdenes incluso con la pestaña en segundo plano o cerrada (requiere <code class="font-mono bg-surface-subtle px-1 py-0.5 rounded border border-line">sw.js</code> en la misma carpeta y tu servidor enviando el push).</p>
             </div>
 
             <!-- CONTRASEÑA ADMIN -->
@@ -938,7 +1186,7 @@
     </div>
   </div>
 
-  <!-- ================= MODAL: DETALLE Y EDICIÓN DE ORDEN (CONEXIÓN DIRECTA CHOFER <-> CLIENTE) ================= -->
+  <!-- ================= MODAL: DETALLE Y EDICIÓN DE ORDEN ================= -->
   <div id="modal-admin-detalle-pedido" class="fixed inset-0 bg-ink/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
     <div class="bg-surface border border-line w-full max-w-lg rounded-xl p-5 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto no-scrollbar">
       <div class="flex justify-between items-start gap-3 border-b border-line pb-3">
@@ -1260,22 +1508,29 @@
     </div>
   </div>
 
-  <!-- ================= LÓGICA DE SINCRONIZACIÓN POCKETBASE (CHOFER <-> ADMIN <-> CLIENTE) ================= -->
+  <!-- ================= LÓGICA DE SINCRONIZACIÓN POCKETBASE + MOTOR DE NOTIFICACIONES ================= -->
   <script>
     const DEFAULT_PB_URL = localStorage.getItem('pf_pb_url') || 'https://tiny-math-29ef.27nirgua.workers.dev/pb';
     const DEFAULT_PB_ADMIN_EMAIL = localStorage.getItem('pf_pb_admin_email') || '';
     const DEFAULT_PB_ADMIN_PASS = localStorage.getItem('pf_pb_admin_pass') || '';
 
-    // Motor cartográfico idéntico al de la app
     const CAPAS_MAPA_FLASH = {
       googleCalles: 'https://mt1.google.com/vt/lyrs=m&hl=es&x={x}&y={y}&z={z}',
       googleHibrido: 'https://mt1.google.com/vt/lyrs=y&hl=es&x={x}&y={y}&z={z}',
       osmRespaldo: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
     };
     const NIRGUA_CENTRO_COORDS = [10.1525, -68.5649];
+    const BASE_PAGE_TITLE = 'Pedidos Flash — Panel de Administración & Control';
+    const NOTIF_ICON_SVG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%23111827'/%3E%3Ctext x='96' y='124' font-family='Arial,sans-serif' font-size='84' font-weight='800' text-anchor='middle' fill='%23FFFFFF'%3EPF%3C/text%3E%3C/svg%3E";
 
     let pb = null;
     let pbAuthListo = false;
+    let swRegistration = null;
+    let wakeLockSentinel = null;
+    let audioCtx = null;
+    let titleBlinkTimer = null;
+    let titleBlinkToggle = false;
+    let sseConectado = false;
 
     const SECTION_TITLES = {
       pedidos: 'Historial y Órdenes',
@@ -1286,8 +1541,69 @@
       tarifas: 'Tarifas Taxi & Moto',
       productos: 'Catálogo y Precios',
       gastos: 'Control de Gastos',
-      ajustes: 'Conexión & WhatsApp'
+      ajustes: 'Alertas 24/7, WhatsApp & PocketBase'
     };
+
+    const ETIQUETAS_ESTADO = {
+      pendiente: 'Pendiente',
+      aceptado: 'Paso 1: Aceptado',
+      en_local: 'Paso 2: En Local',
+      en_camino: 'Paso 4: En Camino',
+      entregado: 'Completada / Entregado',
+      cancelado: 'Cancelado'
+    };
+
+    const DEFAULT_NOTIF_CFG = {
+      browser_enabled: true,
+      sound_enabled: true,
+      sound_style: 'urgente',
+      title_flash: true,
+      wakelock_enabled: false,
+      ws_provider: 'desactivado',
+      callmebot_phone: '584141596653',
+      callmebot_apikey: '',
+      webhook_url: '',
+      webhook_token: '',
+      ntfy_enabled: false,
+      ntfy_server: 'https://ntfy.sh',
+      ntfy_topic: '',
+      eventos: {
+        nuevo_pedido: true,
+        estado_pedido: true,
+        chofer_asignado: true,
+        pago_tienda: true,
+        factura: true,
+        monto_cambiado: true,
+        chofer_evento: true,
+        cliente_nuevo: true,
+        otros: true
+      }
+    };
+
+    function cargarConfigNotificaciones() {
+      try {
+        const raw = localStorage.getItem('pf_notif_cfg');
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_NOTIF_CFG));
+        const parsed = JSON.parse(raw);
+        return {
+          ...DEFAULT_NOTIF_CFG,
+          ...parsed,
+          eventos: { ...DEFAULT_NOTIF_CFG.eventos, ...(parsed.eventos || {}) }
+        };
+      } catch {
+        return JSON.parse(JSON.stringify(DEFAULT_NOTIF_CFG));
+      }
+    }
+
+    function cargarHistorialNotificaciones() {
+      try {
+        const raw = localStorage.getItem('pf_notif_history');
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr.slice(0, 120) : [];
+      } catch {
+        return [];
+      }
+    }
 
     let state = {
       pedidos: [],
@@ -1314,16 +1630,33 @@
         pm_banco: localStorage.getItem('pf_pm_banco') || 'Banesco (0134)',
         pm_telefono: localStorage.getItem('pf_pm_tel') || '04141596653',
         pm_cedula: localStorage.getItem('pf_pm_ci') || 'V-28123456'
-      }
+      },
+      notifCfg: cargarConfigNotificaciones(),
+      notificaciones: cargarHistorialNotificaciones()
     };
+
+    // Snapshots para detectar CUALQUIER movimiento tanto por SSE como por polling
+    const snapshots = {
+      pedidosInit: false,
+      pedidos: new Map(),
+      choferesInit: false,
+      choferes: new Map(),
+      clientesInit: false,
+      clientes: new Map(),
+      comerciosInit: false,
+      comercios: new Map(),
+      gastosInit: false,
+      gastos: new Map()
+    };
+    const notifDedupeMap = new Map();
 
     let filtroEstadoActual = 'todos';
     let filtroCatCatalogoActual = 'todos';
+    let filtroNotifActual = 'todas';
     let pedidoSeleccionadoId = null;
     let pedidoAlertaNuevoId = null;
     let pedidoAlertaPagoId = null;
-    let idsPedidosNotificados = new Set();
-    let idsPagosNotificados = new Set();
+    let idsPagosMostradosModal = new Set();
 
     let mapaRadarAdmin = null;
     let capaMarcadoresRadar = null;
@@ -1333,7 +1666,7 @@
     let capaMarcadoresModal = null;
     let vistaModalSatelite = false;
 
-    // ================= FECHA Y HORA EXACTA =================
+    // ================= UTILIDADES =================
     function obtenerFechaPedidoExacta(p) {
       if (!p) return null;
       const raw = p.fecha || p.created || p.fechaCreacion || p.timestamp;
@@ -1345,18 +1678,22 @@
     function formatearFechaHoraExactaAdmin(p) {
       const d = obtenerFechaPedidoExacta(p);
       if (!d) return { fecha: 'Sin fecha', hora: '--:--', completa: 'Fecha no disponible' };
-      const fecha = d.toLocaleDateString('es-VE', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric'
-      });
-      const hora = d.toLocaleTimeString('es-VE', {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: true
-      });
+      const fecha = d.toLocaleDateString('es-VE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      const hora = d.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
       return { fecha, hora, completa: `${fecha} · ${hora}` };
+    }
+
+    function escaparHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function codigoOrden(p) {
+      return p.codigo || p.orden || p.numero_orden || ('#' + String(p.id || '').slice(-5).toUpperCase());
     }
 
     function mostrarToast(msg, icon = '✅') {
@@ -1376,17 +1713,1045 @@
       return limpio;
     }
 
+    // ================= SERVICE WORKER, AUDIO, WAKE LOCK & TÍTULO =================
+    async function registrarServiceWorker() {
+      if (!('serviceWorker' in navigator)) return;
+      try {
+        swRegistration = await navigator.serviceWorker.register('./sw.js');
+        navigator.serviceWorker.addEventListener('message', (event) => {
+          const msg = event.data;
+          if (!msg || msg.type !== 'NOTIF_CLICK') return;
+          const d = msg.data || {};
+          if (d.pedidoId) {
+            cambiarPestana('pedidos');
+            setTimeout(() => abrirModalDetallePedido(d.pedidoId), 150);
+          } else if (d.tab) {
+            cambiarPestana(d.tab);
+          }
+        });
+      } catch (err) {
+        console.warn('Service Worker no registrado (requiere HTTPS o localhost):', err.message);
+      }
+    }
+
+    function desbloquearAudio() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      } catch {}
+    }
+
+    function reproducirSonidoAlerta(tipo = 'movimiento', forzar = false) {
+      if (!forzar && !state.notifCfg.sound_enabled) return;
+      try {
+        desbloquearAudio();
+        if (!audioCtx) return;
+        const estilo = state.notifCfg.sound_style || 'urgente';
+        const now = audioCtx.currentTime;
+
+        const playTone = (freq, start, dur, vol = 0.2, wave = 'triangle') => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = wave;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(vol, start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(start);
+          osc.stop(start + dur + 0.03);
+        };
+
+        if (tipo === 'nuevo_pedido') {
+          if (estilo === 'sirena') {
+            playTone(760, now, 0.18, 0.26, 'sawtooth');
+            playTone(1040, now + 0.18, 0.18, 0.26, 'sawtooth');
+            playTone(760, now + 0.36, 0.18, 0.26, 'sawtooth');
+            playTone(1040, now + 0.54, 0.26, 0.28, 'sawtooth');
+          } else if (estilo === 'suave') {
+            playTone(587.33, now, 0.16, 0.16, 'sine');
+            playTone(880, now + 0.16, 0.26, 0.18, 'sine');
+          } else {
+            playTone(659.25, now, 0.13, 0.24, 'triangle');
+            playTone(880, now + 0.14, 0.13, 0.24, 'triangle');
+            playTone(1174.66, now + 0.28, 0.28, 0.26, 'triangle');
+          }
+        } else if (tipo === 'pago_tienda') {
+          playTone(987.77, now, 0.15, 0.25, 'square');
+          playTone(659.25, now + 0.17, 0.15, 0.22, 'square');
+          playTone(987.77, now + 0.34, 0.22, 0.25, 'square');
+        } else if (tipo === 'cancelado') {
+          playTone(392, now, 0.2, 0.2, 'triangle');
+          playTone(293.66, now + 0.22, 0.28, 0.2, 'triangle');
+        } else {
+          playTone(784, now, 0.11, 0.14, 'sine');
+          playTone(1046.5, now + 0.12, 0.16, 0.14, 'sine');
+        }
+      } catch (e) {
+        console.warn('No se pudo reproducir audio:', e.message);
+      }
+    }
+
+    async function aplicarWakeLock() {
+      if (!('wakeLock' in navigator)) return;
+      try {
+        if (state.notifCfg.wakelock_enabled && document.visibilityState === 'visible') {
+          if (!wakeLockSentinel) {
+            wakeLockSentinel = await navigator.wakeLock.request('screen');
+            wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+          }
+        } else if (wakeLockSentinel) {
+          await wakeLockSentinel.release();
+          wakeLockSentinel = null;
+        }
+      } catch {}
+    }
+
+    function actualizarEstadoUIAlertas() {
+      const permiso = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
+      const btnHeader = document.getElementById('btn-header-activar-alertas');
+      const icoHeader = document.getElementById('ico-header-alertas');
+      const txtHeader = document.getElementById('txt-header-alertas');
+      const banner = document.getElementById('banner-activar-notificaciones');
+      const badgePanel = document.getElementById('badge-estado-notif-panel');
+      const drawerStatus = document.getElementById('drawer-status-permiso');
+      const icoSound = document.getElementById('ico-notif-sound');
+
+      if (icoSound) {
+        icoSound.textContent = state.notifCfg.sound_enabled ? 'volume_up' : 'volume_off';
+      }
+
+      if (permiso === 'granted') {
+        btnHeader.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-ok-soft border border-ok/30 text-ok text-xs font-medium hover:opacity-90 transition-opacity';
+        icoHeader.textContent = 'notifications_active';
+        txtHeader.textContent = 'Alertas ON';
+        banner.classList.add('hidden');
+        if (badgePanel) {
+          badgePanel.className = 'text-[11px] font-medium bg-ok-soft text-ok px-2.5 py-1 rounded-full';
+          badgePanel.textContent = 'Permiso concedido ✓';
+        }
+        if (drawerStatus) {
+          drawerStatus.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-ok"></span> Alertas del sistema activas';
+        }
+      } else if (permiso === 'denied') {
+        btnHeader.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-danger-soft border border-danger/30 text-danger text-xs font-medium';
+        icoHeader.textContent = 'notifications_off';
+        txtHeader.textContent = 'Bloqueadas';
+        banner.classList.remove('hidden');
+        if (badgePanel) {
+          badgePanel.className = 'text-[11px] font-medium bg-danger-soft text-danger px-2.5 py-1 rounded-full';
+          badgePanel.textContent = 'Permiso bloqueado en navegador';
+        }
+        if (drawerStatus) {
+          drawerStatus.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-danger"></span> Bloqueadas en ajustes del sitio';
+        }
+      } else {
+        btnHeader.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-warn-soft border border-warn/30 text-warn text-xs font-medium hover:opacity-90 transition-opacity';
+        icoHeader.textContent = 'notifications_off';
+        txtHeader.textContent = 'Activar Alertas';
+        banner.classList.remove('hidden');
+        if (badgePanel) {
+          badgePanel.className = 'text-[11px] font-medium bg-warn-soft text-warn px-2.5 py-1 rounded-full';
+          badgePanel.textContent = 'Permiso pendiente';
+        }
+        if (drawerStatus) {
+          drawerStatus.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-warn"></span> Alertas pendientes de permiso';
+        }
+      }
+
+      const unread = state.notificaciones.filter(n => !n.leida).length;
+      const badgeBell = document.getElementById('badge-notif-count');
+      const drawerBadge = document.getElementById('drawer-unread-badge');
+      if (badgeBell) {
+        badgeBell.textContent = unread > 99 ? '99+' : String(unread);
+        badgeBell.classList.toggle('hidden', unread === 0);
+      }
+      if (drawerBadge) {
+        drawerBadge.textContent = String(unread);
+        drawerBadge.classList.toggle('hidden', unread === 0);
+      }
+
+      const summaryBar = document.getElementById('lbl-notif-summary-bar');
+      if (summaryBar) {
+        const wsActivo = state.notifCfg.ws_provider !== 'desactivado';
+        const ntfyActivo = state.notifCfg.ntfy_enabled && Boolean(state.notifCfg.ntfy_topic);
+        const extras = [];
+        if (wsActivo) extras.push('WS Auto');
+        if (ntfyActivo) extras.push('Push 24/7');
+        summaryBar.textContent = `PocketBase en vivo${extras.length ? ' · ' + extras.join(' + ') : ''}`;
+      }
+    }
+
+    async function solicitarPermisoNotificaciones(mostrarAviso = false) {
+      desbloquearAudio();
+      if (typeof Notification === 'undefined') {
+        if (mostrarAviso) mostrarToast('Este navegador no soporta notificaciones nativas', '⚠️');
+        return 'unsupported';
+      }
+      if (Notification.permission === 'granted') {
+        state.notifCfg.browser_enabled = true;
+        persistirNotifCfg();
+        actualizarEstadoUIAlertas();
+        if (mostrarAviso) mostrarToast('Las notificaciones ya están activadas', '🔔');
+        return 'granted';
+      }
+      if (Notification.permission === 'denied') {
+        if (mostrarAviso) mostrarToast('Están bloqueadas. Habilítalas en el candado de la barra de direcciones.', '⚠️');
+        actualizarEstadoUIAlertas();
+        return 'denied';
+      }
+      const res = await Notification.requestPermission();
+      if (res === 'granted') {
+        state.notifCfg.browser_enabled = true;
+        persistirNotifCfg();
+        reproducirSonidoAlerta('movimiento', true);
+        mostrarToast('¡Notificaciones activadas! Recibirás cada movimiento.', '🔔');
+        mostrarNotificacionSistema({
+          titulo: 'Pedidos Flash Admin activo',
+          mensaje: 'Ahora recibirás alertas de todos los pedidos y movimientos.',
+          tag: 'pf-welcome',
+          data: { tab: 'pedidos' }
+        });
+      }
+      actualizarEstadoUIAlertas();
+      return res;
+    }
+
+    function alternarSonidoRapido() {
+      desbloquearAudio();
+      state.notifCfg.sound_enabled = !state.notifCfg.sound_enabled;
+      const chk = document.getElementById('cfg-notif-sonido');
+      if (chk) chk.checked = state.notifCfg.sound_enabled;
+      persistirNotifCfg();
+      actualizarEstadoUIAlertas();
+      mostrarToast(state.notifCfg.sound_enabled ? 'Sonido de alertas activado' : 'Sonido silenciado', state.notifCfg.sound_enabled ? '🔊' : '🔇');
+    }
+
+    function actualizarParpadeoTitulo(tituloAlerta) {
+      if (!state.notifCfg.title_flash) return;
+      const unread = state.notificaciones.filter(n => !n.leida).length;
+      if (unread === 0) {
+        detenerParpadeoTitulo();
+        return;
+      }
+      clearInterval(titleBlinkTimer);
+      titleBlinkToggle = false;
+      const corto = (tituloAlerta || 'Nuevo movimiento').slice(0, 32);
+      const alternar = () => {
+        titleBlinkToggle = !titleBlinkToggle;
+        document.title = titleBlinkToggle
+          ? `(${unread}) ${corto}`
+          : `(${unread}) Pedidos Flash Admin`;
+      };
+      alternar();
+      if (document.hidden) {
+        titleBlinkTimer = setInterval(alternar, 1400);
+      }
+    }
+
+    function detenerParpadeoTitulo() {
+      clearInterval(titleBlinkTimer);
+      titleBlinkTimer = null;
+      const unread = state.notificaciones.filter(n => !n.leida).length;
+      document.title = unread > 0 ? `(${unread}) ${BASE_PAGE_TITLE}` : BASE_PAGE_TITLE;
+    }
+
+    async function mostrarNotificacionSistema({ titulo, mensaje, tag, urgente = false, data = {} }) {
+      if (!state.notifCfg.browser_enabled) return;
+      if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+
+      const opciones = {
+        body: mensaje,
+        icon: NOTIF_ICON_SVG,
+        badge: NOTIF_ICON_SVG,
+        tag: tag || 'pf-event-' + Date.now(),
+        renotify: true,
+        requireInteraction: Boolean(urgente),
+        vibrate: urgente ? [300, 120, 300, 120, 400] : [180, 90, 180],
+        data
+      };
+
+      try {
+        if (swRegistration && swRegistration.showNotification) {
+          await swRegistration.showNotification(titulo, opciones);
+          return;
+        }
+      } catch {}
+
+      try {
+        const n = new Notification(titulo, opciones);
+        n.onclick = () => {
+          window.focus();
+          if (data.pedidoId) {
+            cambiarPestana('pedidos');
+            abrirModalDetallePedido(data.pedidoId);
+          } else if (data.tab) {
+            cambiarPestana(data.tab);
+          }
+          n.close();
+        };
+      } catch {}
+    }
+
+    // ================= ENVÍO EXTERNO: WHATSAPP AUTO + NTFY PUSH 24/7 =================
+    async function enviarWhatsAppExternoAuto(titulo, mensaje, forzar = false) {
+      const cfg = state.notifCfg;
+      const provider = cfg.ws_provider || 'desactivado';
+      if (provider === 'desactivado') {
+        if (forzar) mostrarToast('Selecciona CallMeBot o Webhook primero', '⚠️');
+        return false;
+      }
+
+      const textoPlano = `*${titulo}*\n${mensaje}\n🕒 ${new Date().toLocaleString('es-VE')}`;
+
+      if (provider === 'callmebot') {
+        const phone = formatearTelefonoWS(cfg.callmebot_phone || state.config.whatsapp_admin);
+        const apikey = (cfg.callmebot_apikey || '').trim();
+        if (!apikey) {
+          if (forzar) mostrarToast('Falta la API Key de CallMeBot', '⚠️');
+          return false;
+        }
+        const url = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(phone)}&text=${encodeURIComponent(textoPlano)}&apikey=${encodeURIComponent(apikey)}`;
+        try {
+          // mode: no-cors permite disparar el GET a CallMeBot aunque no devuelva cabecera CORS
+          await fetch(url, { method: 'GET', mode: 'no-cors' });
+          return true;
+        } catch (err) {
+          console.warn('Error enviando WhatsApp CallMeBot:', err.message);
+          return false;
+        }
+      }
+
+      if (provider === 'webhook') {
+        const url = (cfg.webhook_url || '').trim();
+        if (!url) {
+          if (forzar) mostrarToast('Falta la URL del Webhook', '⚠️');
+          return false;
+        }
+        const headers = { 'Content-Type': 'application/json' };
+        if (cfg.webhook_token && cfg.webhook_token.trim()) {
+          headers['Authorization'] = cfg.webhook_token.trim();
+        }
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              app: 'Pedidos Flash Admin',
+              title: titulo,
+              message: mensaje,
+              text: textoPlano,
+              phone: formatearTelefonoWS(state.config.whatsapp_admin),
+              timestamp: new Date().toISOString()
+            })
+          });
+          return res.ok || res.type === 'opaque';
+        } catch (err) {
+          console.warn('Error enviando Webhook WhatsApp:', err.message);
+          return false;
+        }
+      }
+      return false;
+    }
+
+    async function enviarPushNtfy(titulo, mensaje, { urgente = false, tag = 'bell', clickUrl = '' } = {}, forzar = false) {
+      const cfg = state.notifCfg;
+      if (!forzar && !cfg.ntfy_enabled) return false;
+      const server = (cfg.ntfy_server || 'https://ntfy.sh').trim().replace(/\/$/, '');
+      const topic = (cfg.ntfy_topic || '').trim();
+      if (!topic) {
+        if (forzar) mostrarToast('Primero genera o escribe tu canal secreto ntfy', '⚠️');
+        return false;
+      }
+
+      // Evita headers con caracteres no ASCII en fetch usando query/body UTF-8
+      const endpoint = `${server}/${encodeURIComponent(topic)}`;
+      const headers = {
+        'Title': String(titulo).replace(/[^\x20-\x7E]/g, '').trim() || 'Pedidos Flash Admin',
+        'Priority': urgente ? '5' : '3',
+        'Tags': tag || (urgente ? 'rotating_light' : 'bell')
+      };
+      if (clickUrl && /^https?:\/\//i.test(clickUrl)) {
+        headers['Click'] = clickUrl;
+      }
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers,
+          body: `${titulo}\n${mensaje}\n${new Date().toLocaleTimeString('es-VE')}`
+        });
+        return res.ok;
+      } catch (err) {
+        console.warn('Error enviando push ntfy:', err.message);
+        return false;
+      }
+    }
+
+    // ================= MOTOR CENTRAL DE NOTIFICACIONES =================
+    function persistirHistorialNotificaciones() {
+      try {
+        localStorage.setItem('pf_notif_history', JSON.stringify(state.notificaciones.slice(0, 120)));
+      } catch {}
+    }
+
+    function persistirNotifCfg() {
+      try {
+        localStorage.setItem('pf_notif_cfg', JSON.stringify(state.notifCfg));
+      } catch {}
+    }
+
+    function debeNotificarDedupe(dedupeKey) {
+      if (!dedupeKey) return true;
+      const now = Date.now();
+      // Limpia claves viejas (>60s)
+      for (const [k, ts] of notifDedupeMap.entries()) {
+        if (now - ts > 60000) notifDedupeMap.delete(k);
+      }
+      if (notifDedupeMap.has(dedupeKey)) return false;
+      notifDedupeMap.set(dedupeKey, now);
+      return true;
+    }
+
+    function emitirNotificacion({
+      eventKey = 'estado_pedido',
+      categoria = 'pedidos', // pedidos | pagos | choferes | clientes
+      tipoSonido = 'movimiento',
+      badge = 'MOVIMIENTO',
+      badgeColor = 'bg-info-soft text-info',
+      titulo,
+      mensaje,
+      urgente = false,
+      pedidoId = null,
+      tab = 'pedidos',
+      dedupeKey = '',
+      ntfyTag = 'bell',
+      forzar = false
+    }) {
+      if (!forzar && state.notifCfg.eventos && state.notifCfg.eventos[eventKey] === false) {
+        return;
+      }
+      if (!forzar && !debeNotificarDedupe(dedupeKey)) {
+        return;
+      }
+
+      const item = {
+        id: 'n_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        categoria,
+        badge,
+        badgeColor,
+        titulo,
+        mensaje,
+        urgente,
+        pedidoId,
+        tab,
+        fecha: new Date().toISOString(),
+        leida: false
+      };
+
+      state.notificaciones.unshift(item);
+      if (state.notificaciones.length > 120) state.notificaciones.length = 120;
+      persistirHistorialNotificaciones();
+      renderizarCentroNotificaciones();
+      actualizarEstadoUIAlertas();
+
+      // Animar campana del header
+      const bell = document.getElementById('ico-notif-bell');
+      if (bell) {
+        bell.classList.remove('bell-ring');
+        void bell.offsetWidth;
+        bell.classList.add('bell-ring');
+      }
+
+      // 1. Mini tarjeta flotante en vivo dentro del panel
+      mostrarTarjetaFlotante(item);
+
+      // 2. Sonido Web Audio
+      reproducirSonidoAlerta(tipoSonido, forzar);
+
+      // 3. Parpadeo del título si el usuario está en otra pestaña
+      actualizarParpadeoTitulo(titulo);
+
+      // 4. Notificación del sistema (OS / Android / Service Worker)
+      mostrarNotificacionSistema({
+        titulo,
+        mensaje,
+        tag: dedupeKey || item.id,
+        urgente,
+        data: { pedidoId, tab, categoria }
+      });
+
+      // 5. WhatsApp automático (CallMeBot / Webhook)
+      if (!forzar && state.notifCfg.ws_provider !== 'desactivado') {
+        enviarWhatsAppExternoAuto(titulo, mensaje, false);
+      }
+
+      // 6. Push 24/7 ntfy.sh
+      if (!forzar && state.notifCfg.ntfy_enabled && state.notifCfg.ntfy_topic) {
+        const baseHref = window.location.href.split('#')[0];
+        const clickUrl = pedidoId ? `${baseHref}#pedido=${encodeURIComponent(pedidoId)}` : `${baseHref}#tab=${encodeURIComponent(tab)}`;
+        enviarPushNtfy(titulo, mensaje, { urgente, tag: ntfyTag, clickUrl }, false);
+      }
+    }
+
+    function mostrarTarjetaFlotante(item) {
+      const stack = document.getElementById('live-alert-stack');
+      if (!stack) return;
+      const el = document.createElement('div');
+      const borderClass = item.urgente ? 'border-danger/50' : 'border-line-strong';
+      el.className = `pointer-events-auto bg-surface border ${borderClass} shadow-lg rounded-lg p-3 text-xs space-y-1 transition-all duration-200 cursor-pointer hover:bg-surface-subtle`;
+      el.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${item.badgeColor}">${escaparHTML(item.badge)}</span>
+          <button type="button" class="text-ink-subtle hover:text-ink text-[11px] leading-none" aria-label="Cerrar">✕</button>
+        </div>
+        <p class="font-semibold text-ink leading-snug">${escaparHTML(item.titulo)}</p>
+        <p class="text-[11px] text-ink-muted leading-snug">${escaparHTML(item.mensaje)}</p>
+      `;
+      const cerrar = () => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(12px)';
+        setTimeout(() => el.remove(), 180);
+      };
+      el.querySelector('button').addEventListener('click', (e) => {
+        e.stopPropagation();
+        cerrar();
+      });
+      el.addEventListener('click', () => {
+        accionNotificacion(item.id);
+        cerrar();
+      });
+      stack.prepend(el);
+      while (stack.children.length > 4) stack.lastChild.remove();
+      setTimeout(cerrar, item.urgente ? 11000 : 6500);
+    }
+
+    // ================= CENTRO DE NOTIFICACIONES (DRAWER) =================
+    function abrirCentroNotificaciones() {
+      document.getElementById('drawer-notificaciones-backdrop').classList.remove('hidden');
+      document.getElementById('drawer-notificaciones').classList.remove('translate-x-full');
+      renderizarCentroNotificaciones();
+    }
+
+    function cerrarCentroNotificaciones() {
+      document.getElementById('drawer-notificaciones-backdrop').classList.add('hidden');
+      document.getElementById('drawer-notificaciones').classList.add('translate-x-full');
+    }
+
+    function filtrarNotificaciones(cat) {
+      filtroNotifActual = cat;
+      document.querySelectorAll('.btn-nfil').forEach(b => {
+        b.className = 'btn-nfil px-2.5 py-1 rounded text-[11px] font-medium text-ink-muted hover:text-ink whitespace-nowrap';
+      });
+      const btn = document.getElementById('nfil-' + cat);
+      if (btn) btn.className = 'btn-nfil px-2.5 py-1 rounded text-[11px] font-medium bg-ink text-surface whitespace-nowrap';
+      renderizarCentroNotificaciones();
+    }
+
+    function renderizarCentroNotificaciones() {
+      const lista = document.getElementById('lista-notificaciones-drawer');
+      if (!lista) return;
+      const filtradas = state.notificaciones.filter(n => filtroNotifActual === 'todas' || n.categoria === filtroNotifActual);
+
+      if (filtradas.length === 0) {
+        lista.innerHTML = `
+          <div class="p-8 text-center text-xs text-ink-muted">
+            No hay movimientos en esta categoría aún.
+          </div>
+        `;
+        return;
+      }
+
+      lista.innerHTML = filtradas.map(n => {
+        const d = new Date(n.fecha);
+        const horaTxt = Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+        const fechaTxt = Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('es-VE', { day: '2-digit', month: '2-digit' });
+        const wsTxt = encodeURIComponent(`*${n.titulo}*\n${n.mensaje}\n🕒 ${fechaTxt} ${horaTxt}`);
+        const wsAdmin = formatearTelefonoWS(state.config.whatsapp_admin);
+        return `
+          <div class="p-3.5 hover:bg-surface-subtle transition-colors ${n.leida ? 'opacity-75' : 'bg-info-soft/20'}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${n.leida ? '' : '<span class="w-2 h-2 rounded-full bg-danger shrink-0"></span>'}
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${n.badgeColor || 'bg-info-soft text-info'}">${escaparHTML(n.badge)}</span>
+              </div>
+              <span class="font-mono text-[10px] text-ink-subtle whitespace-nowrap">${fechaTxt} ${horaTxt}</span>
+            </div>
+            <p class="text-xs font-semibold text-ink mt-1.5">${escaparHTML(n.titulo)}</p>
+            <p class="text-[11px] text-ink-muted mt-0.5 leading-snug">${escaparHTML(n.mensaje)}</p>
+            <div class="flex items-center gap-2 mt-2 text-[11px]">
+              <button type="button" onclick="accionNotificacion('${n.id}')" class="font-medium text-ink bg-surface border border-line-strong hover:bg-canvas px-2 py-1 rounded">
+                ${n.pedidoId ? 'Ver orden' : 'Ir a sección'}
+              </button>
+              <a href="https://wa.me/${wsAdmin}?text=${wsTxt}" target="_blank" class="inline-flex items-center gap-1 font-medium text-ok bg-surface border border-line-strong hover:bg-ok-soft px-2 py-1 rounded">
+                <span class="material-symbols-outlined text-[13px]">chat</span> Enviar WS
+              </a>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function accionNotificacion(notifId) {
+      const n = state.notificaciones.find(x => x.id === notifId);
+      if (!n) return;
+      n.leida = true;
+      persistirHistorialNotificaciones();
+      renderizarCentroNotificaciones();
+      actualizarEstadoUIAlertas();
+      detenerParpadeoTitulo();
+      cerrarCentroNotificaciones();
+
+      if (n.pedidoId) {
+        cambiarPestana('pedidos');
+        abrirModalDetallePedido(n.pedidoId);
+      } else if (n.tab) {
+        cambiarPestana(n.tab);
+      }
+    }
+
+    function marcarTodasNotificacionesLeidas() {
+      state.notificaciones.forEach(n => { n.leida = true; });
+      persistirHistorialNotificaciones();
+      renderizarCentroNotificaciones();
+      actualizarEstadoUIAlertas();
+      detenerParpadeoTitulo();
+    }
+
+    function limpiarHistorialNotificaciones() {
+      state.notificaciones = [];
+      persistirHistorialNotificaciones();
+      renderizarCentroNotificaciones();
+      actualizarEstadoUIAlertas();
+      detenerParpadeoTitulo();
+      mostrarToast('Historial de notificaciones limpiado', '🧹');
+    }
+
+    function probarNotificacionCompleta() {
+      desbloquearAudio();
+      emitirNotificacion({
+        eventKey: 'nuevo_pedido',
+        categoria: 'pedidos',
+        tipoSonido: 'nuevo_pedido',
+        badge: 'PRUEBA',
+        badgeColor: 'bg-danger-soft text-danger',
+        titulo: 'Prueba de alerta — Pedidos Flash Admin',
+        mensaje: 'Así te llegarán los nuevos pedidos, cambios de estado, pagos y movimientos.',
+        urgente: false,
+        tab: 'pedidos',
+        ntfyTag: 'white_check_mark',
+        forzar: true
+      });
+    }
+
+    async function probarEnvioWhatsAppAuto() {
+      guardarConfigNotificacionesDesdeUI();
+      const ok = await enviarWhatsAppExternoAuto(
+        'Prueba WhatsApp — Pedidos Flash Admin',
+        'Tus notificaciones automáticas por WhatsApp están configuradas correctamente.',
+        true
+      );
+      mostrarToast(
+        ok ? 'Solicitud enviada a WhatsApp. Revisa tu teléfono.' : 'No se pudo enviar. Revisa tu API Key / URL Webhook.',
+        ok ? '📲' : '⚠️'
+      );
+    }
+
+    async function probarEnvioNtfy() {
+      guardarConfigNotificacionesDesdeUI();
+      const ok = await enviarPushNtfy(
+        'Prueba Push 24/7 - Pedidos Flash',
+        'Si ves esto en tu celular, las alertas con la app cerrada ya funcionan.',
+        { urgente: true, tag: 'rotating_light' },
+        true
+      );
+      mostrarToast(
+        ok ? 'Push enviado a ntfy. Revisa la app ntfy en tu celular.' : 'Error enviando push ntfy. Verifica el canal y servidor.',
+        ok ? '🔔' : '⚠️'
+      );
+    }
+
+    function generarTemaNtfy() {
+      const rand = Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 6);
+      const tema = `pf-nirgua-admin-${rand}`;
+      document.getElementById('cfg-ntfy-topic').value = tema;
+      mostrarToast(`Canal generado: ${tema}`, '🔑');
+    }
+
+    function abrirCanalNtfy() {
+      const server = (document.getElementById('cfg-ntfy-server').value || 'https://ntfy.sh').trim().replace(/\/$/, '');
+      const topic = (document.getElementById('cfg-ntfy-topic').value || '').trim();
+      if (!topic) {
+        mostrarToast('Genera o escribe un canal primero', '⚠️');
+        return;
+      }
+      window.open(`${server}/${encodeURIComponent(topic)}`, '_blank');
+    }
+
+    function actualizarCamposProveedorWS() {
+      const prov = document.getElementById('cfg-ws-provider').value;
+      document.getElementById('wrap-ws-callmebot-tel').classList.toggle('hidden', prov !== 'callmebot');
+      document.getElementById('wrap-ws-callmebot-key').classList.toggle('hidden', prov !== 'callmebot');
+      document.getElementById('info-callmebot').classList.toggle('hidden', prov !== 'callmebot');
+      document.getElementById('wrap-ws-webhook-url').classList.toggle('hidden', prov !== 'webhook');
+      document.getElementById('wrap-ws-webhook-token').classList.toggle('hidden', prov !== 'webhook');
+    }
+
+    function cargarUIConfigNotificaciones() {
+      const c = state.notifCfg;
+      document.getElementById('cfg-notif-browser').checked = Boolean(c.browser_enabled);
+      document.getElementById('cfg-notif-titulo').checked = Boolean(c.title_flash);
+      document.getElementById('cfg-notif-wakelock').checked = Boolean(c.wakelock_enabled);
+      document.getElementById('cfg-notif-sonido').checked = Boolean(c.sound_enabled);
+      document.getElementById('cfg-notif-tono').value = c.sound_style || 'urgente';
+
+      document.getElementById('ev-nuevo-pedido').checked = c.eventos.nuevo_pedido !== false;
+      document.getElementById('ev-estado-pedido').checked = c.eventos.estado_pedido !== false;
+      document.getElementById('ev-chofer-asignado').checked = c.eventos.chofer_asignado !== false;
+      document.getElementById('ev-pago-tienda').checked = c.eventos.pago_tienda !== false;
+      document.getElementById('ev-factura').checked = c.eventos.factura !== false;
+      document.getElementById('ev-monto-cambiado').checked = c.eventos.monto_cambiado !== false;
+      document.getElementById('ev-chofer-evento').checked = c.eventos.chofer_evento !== false;
+      document.getElementById('ev-cliente-nuevo').checked = c.eventos.cliente_nuevo !== false;
+      document.getElementById('ev-otros').checked = c.eventos.otros !== false;
+
+      document.getElementById('cfg-ws-provider').value = c.ws_provider || 'desactivado';
+      document.getElementById('cfg-callmebot-phone').value = c.callmebot_phone || formatearTelefonoWS(state.config.whatsapp_admin);
+      document.getElementById('cfg-callmebot-apikey').value = c.callmebot_apikey || '';
+      document.getElementById('cfg-ws-webhook-url').value = c.webhook_url || '';
+      document.getElementById('cfg-ws-webhook-token').value = c.webhook_token || '';
+
+      document.getElementById('cfg-ntfy-enabled').checked = Boolean(c.ntfy_enabled);
+      document.getElementById('cfg-ntfy-server').value = c.ntfy_server || 'https://ntfy.sh';
+      document.getElementById('cfg-ntfy-topic').value = c.ntfy_topic || '';
+      actualizarCamposProveedorWS();
+    }
+
+    function guardarConfigNotificacionesDesdeUI() {
+      state.notifCfg = {
+        browser_enabled: document.getElementById('cfg-notif-browser').checked,
+        title_flash: document.getElementById('cfg-notif-titulo').checked,
+        wakelock_enabled: document.getElementById('cfg-notif-wakelock').checked,
+        sound_enabled: document.getElementById('cfg-notif-sonido').checked,
+        sound_style: document.getElementById('cfg-notif-tono').value,
+        ws_provider: document.getElementById('cfg-ws-provider').value,
+        callmebot_phone: document.getElementById('cfg-callmebot-phone').value.trim(),
+        callmebot_apikey: document.getElementById('cfg-callmebot-apikey').value.trim(),
+        webhook_url: document.getElementById('cfg-ws-webhook-url').value.trim(),
+        webhook_token: document.getElementById('cfg-ws-webhook-token').value.trim(),
+        ntfy_enabled: document.getElementById('cfg-ntfy-enabled').checked,
+        ntfy_server: (document.getElementById('cfg-ntfy-server').value || 'https://ntfy.sh').trim().replace(/\/$/, ''),
+        ntfy_topic: document.getElementById('cfg-ntfy-topic').value.trim(),
+        eventos: {
+          nuevo_pedido: document.getElementById('ev-nuevo-pedido').checked,
+          estado_pedido: document.getElementById('ev-estado-pedido').checked,
+          chofer_asignado: document.getElementById('ev-chofer-asignado').checked,
+          pago_tienda: document.getElementById('ev-pago-tienda').checked,
+          factura: document.getElementById('ev-factura').checked,
+          monto_cambiado: document.getElementById('ev-monto-cambiado').checked,
+          chofer_evento: document.getElementById('ev-chofer-evento').checked,
+          cliente_nuevo: document.getElementById('ev-cliente-nuevo').checked,
+          otros: document.getElementById('ev-otros').checked
+        }
+      };
+      persistirNotifCfg();
+      actualizarEstadoUIAlertas();
+      aplicarWakeLock();
+    }
+
+    function guardarConfigNotificaciones(e) {
+      e.preventDefault();
+      guardarConfigNotificacionesDesdeUI();
+      if (state.notifCfg.browser_enabled && typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        solicitarPermisoNotificaciones(false);
+      }
+      mostrarToast('Configuración de notificaciones guardada', '🔔');
+    }
+
+    // ================= DETECTORES DE MOVIMIENTOS (DIFFING UNIVERSAL) =================
+    function snapshotPedido(p) {
+      return {
+        estado: String(p.estado || 'pendiente').toLowerCase(),
+        chofer_id: String(p.chofer_id || ''),
+        chofer_nombre: String(p.chofer_nombre || p.chofer || ''),
+        solicita_pago: Boolean(p.solicita_pago_tienda === true || p.estado_pago_tienda === 'pendiente_admin' || p.reembolso_pendiente === true),
+        pago_confirmado: Boolean(p.pago_tienda_confirmado),
+        foto_factura: String(p.foto_factura || ''),
+        estado_factura: String(p.estado_factura || ''),
+        tienda_nombre: String(p.tienda_nombre || p.tiendaNombre || ''),
+        total: Number(p.total || p.monto_total || 0).toFixed(2),
+        monto_compra: Number(p.monto_compra_tienda || p.monto_factura || 0).toFixed(2)
+      };
+    }
+
+    function evaluarNuevoPedido(p) {
+      const cod = codigoOrden(p);
+      const cli = p.cliente_nombre || p.cliente || 'Cliente';
+      const total = Number(p.total || p.monto_total || 0).toFixed(2);
+      const dir = p.direccion_entrega || p.direccion || p.destino || 'Nirgua';
+      const local = p.tienda_nombre || p.tiendaNombre || p.tipo_servicio || p.tipoServicio || 'Pedido Flash';
+
+      emitirNotificacion({
+        eventKey: 'nuevo_pedido',
+        categoria: 'pedidos',
+        tipoSonido: 'nuevo_pedido',
+        badge: 'NUEVO PEDIDO',
+        badgeColor: 'bg-danger-soft text-danger',
+        titulo: `🚨 Nueva Orden ${cod} — $${total}`,
+        mensaje: `${cli} · ${local} · ${dir}`,
+        urgente: true,
+        pedidoId: p.id,
+        tab: 'pedidos',
+        dedupeKey: `pedido_create_${p.id}`,
+        ntfyTag: 'rotating_light'
+      });
+      dispararAlertaNuevoPedido(p);
+    }
+
+    function evaluarCambiosPedido(prev, currRecord) {
+      const curr = snapshotPedido(currRecord);
+      const cod = codigoOrden(currRecord);
+      const cli = currRecord.cliente_nombre || currRecord.cliente || 'Cliente';
+
+      // 1. Cambio de estado
+      if (prev.estado !== curr.estado) {
+        const esCancelado = curr.estado === 'cancelado';
+        const esEntregado = curr.estado === 'entregado';
+        const lblPrev = ETIQUETAS_ESTADO[prev.estado] || prev.estado;
+        const lblCurr = ETIQUETAS_ESTADO[curr.estado] || curr.estado;
+        emitirNotificacion({
+          eventKey: 'estado_pedido',
+          categoria: 'pedidos',
+          tipoSonido: esCancelado ? 'cancelado' : 'movimiento',
+          badge: esEntregado ? 'COMPLETADA' : (esCancelado ? 'CANCELADA' : 'ESTADO'),
+          badgeColor: esEntregado ? 'bg-ok-soft text-ok' : (esCancelado ? 'bg-danger-soft text-danger' : 'bg-info-soft text-info'),
+          titulo: `Orden ${cod}: ${lblCurr}`,
+          mensaje: `${cli} · Antes: ${lblPrev}${curr.chofer_nombre ? ' · Chofer: ' + curr.chofer_nombre : ''}`,
+          urgente: esCancelado,
+          pedidoId: currRecord.id,
+          tab: 'pedidos',
+          dedupeKey: `pedido_est_${currRecord.id}_${prev.estado}_${curr.estado}`,
+          ntfyTag: esEntregado ? 'white_check_mark' : (esCancelado ? 'warning' : 'package')
+        });
+      }
+
+      // 2. Chofer asignado / cambiado / quitado
+      if (prev.chofer_id !== curr.chofer_id || prev.chofer_nombre !== curr.chofer_nombre) {
+        const txt = curr.chofer_nombre
+          ? `Chofer asignado: ${curr.chofer_nombre}`
+          : 'Orden quedó SIN chofer asignado';
+        emitirNotificacion({
+          eventKey: 'chofer_asignado',
+          categoria: 'pedidos',
+          tipoSonido: 'movimiento',
+          badge: 'CHOFER',
+          badgeColor: 'bg-brand-soft text-brand',
+          titulo: `Orden ${cod} — ${txt}`,
+          mensaje: `Cliente: ${cli}`,
+          urgente: !curr.chofer_nombre,
+          pedidoId: currRecord.id,
+          tab: 'pedidos',
+          dedupeKey: `pedido_chf_${currRecord.id}_${curr.chofer_id}_${curr.chofer_nombre}`,
+          ntfyTag: 'motorcycle'
+        });
+      }
+
+      // 3. Solicitud de pago / reembolso en tienda
+      if (!prev.solicita_pago && curr.solicita_pago && !curr.pago_confirmado) {
+        const monto = Number(currRecord.monto_compra_tienda || currRecord.monto_factura || currRecord.total || 0).toFixed(2);
+        emitirNotificacion({
+          eventKey: 'pago_tienda',
+          categoria: 'pagos',
+          tipoSonido: 'pago_tienda',
+          badge: 'PAGO TIENDA',
+          badgeColor: 'bg-warn-soft text-warn',
+          titulo: `💸 Solicitud de pago ${cod} — $${monto}`,
+          mensaje: `${curr.chofer_nombre || 'Chofer'} solicita pago/reembolso en ${curr.tienda_nombre || 'comercio'}`,
+          urgente: true,
+          pedidoId: currRecord.id,
+          tab: 'pedidos',
+          dedupeKey: `pedido_pago_req_${currRecord.id}_${monto}`,
+          ntfyTag: 'money_with_wings'
+        });
+        dispararAlertaPagoTienda(currRecord);
+      }
+
+      // 4. Confirmación de pago en tienda
+      if (!prev.pago_confirmado && curr.pago_confirmado) {
+        emitirNotificacion({
+          eventKey: 'pago_tienda',
+          categoria: 'pagos',
+          tipoSonido: 'movimiento',
+          badge: 'PAGO OK',
+          badgeColor: 'bg-ok-soft text-ok',
+          titulo: `✅ Pago confirmado en ${cod}`,
+          mensaje: `Transferencia marcada como realizada (${curr.tienda_nombre || 'comercio'}).`,
+          urgente: false,
+          pedidoId: currRecord.id,
+          tab: 'pedidos',
+          dedupeKey: `pedido_pago_ok_${currRecord.id}`,
+          ntfyTag: 'white_check_mark'
+        });
+      }
+
+      // 5. Factura / ticket subido o auditado
+      if (prev.foto_factura !== curr.foto_factura && curr.foto_factura) {
+        emitirNotificacion({
+          eventKey: 'factura',
+          categoria: 'pagos',
+          tipoSonido: 'movimiento',
+          badge: 'FACTURA',
+          badgeColor: 'bg-info-soft text-info',
+          titulo: `🧾 Ticket/Factura subido en ${cod}`,
+          mensaje: `${curr.chofer_nombre || 'Chofer'} adjuntó comprobante de compra.`,
+          urgente: false,
+          pedidoId: currRecord.id,
+          tab: 'pedidos',
+          dedupeKey: `pedido_fac_up_${currRecord.id}_${curr.foto_factura.slice(-16)}`,
+          ntfyTag: 'receipt'
+        });
+      }
+      if (prev.estado_factura !== curr.estado_factura && curr.estado_factura) {
+        emitirNotificacion({
+          eventKey: 'factura',
+          categoria: 'pagos',
+          tipoSonido: 'movimiento',
+          badge: 'AUDITORÍA',
+          badgeColor: curr.estado_factura === 'aprobada' ? 'bg-ok-soft text-ok' : 'bg-danger-soft text-danger',
+          titulo: `Factura ${cod}: ${curr.estado_factura.toUpperCase()}`,
+          mensaje: `Estado de revisión actualizado en la orden de ${cli}.`,
+          urgente: curr.estado_factura !== 'aprobada',
+          pedidoId: currRecord.id,
+          tab: 'pedidos',
+          dedupeKey: `pedido_fac_est_${currRecord.id}_${curr.estado_factura}`,
+          ntfyTag: 'shield'
+        });
+      }
+
+      // 6. Cambio de monto o tienda (Punto A)
+      if (prev.total !== curr.total) {
+        emitirNotificacion({
+          eventKey: 'monto_cambiado',
+          categoria: 'pedidos',
+          tipoSonido: 'movimiento',
+          badge: 'MONTO',
+          badgeColor: 'bg-warn-soft text-warn',
+          titulo: `Orden ${cod} actualizó monto: $${prev.total} → $${curr.total}`,
+          mensaje: `Cliente: ${cli}`,
+          urgente: false,
+          pedidoId: currRecord.id,
+          tab: 'pedidos',
+          dedupeKey: `pedido_tot_${currRecord.id}_${curr.total}`,
+          ntfyTag: 'dollar'
+        });
+      }
+      if (prev.tienda_nombre !== curr.tienda_nombre && curr.tienda_nombre) {
+        emitirNotificacion({
+          eventKey: 'monto_cambiado',
+          categoria: 'pedidos',
+          tipoSonido: 'movimiento',
+          badge: 'PUNTO A',
+          badgeColor: 'bg-info-soft text-info',
+          titulo: `Orden ${cod}: nuevo comercio asignado`,
+          mensaje: `${curr.tienda_nombre} (antes: ${prev.tienda_nombre || 'Sin asignar'})`,
+          urgente: false,
+          pedidoId: currRecord.id,
+          tab: 'pedidos',
+          dedupeKey: `pedido_tienda_${currRecord.id}_${curr.tienda_nombre}`,
+          ntfyTag: 'convenience_store'
+        });
+      }
+    }
+
+    function snapshotChofer(c) {
+      return {
+        nombre: String(c.nombre || 'Chofer'),
+        estado: String(c.estado || 'pendiente').toLowerCase(),
+        solicito_codigo: Boolean(c.solicito_codigo),
+        en_linea: Boolean(c.en_linea === true || c.enLinea === true)
+      };
+    }
+
+    function evaluarCambiosChofer(prev, currRecord) {
+      const curr = snapshotChofer(currRecord);
+      if (!prev) {
+        emitirNotificacion({
+          eventKey: 'chofer_evento',
+          categoria: 'choferes',
+          tipoSonido: 'movimiento',
+          badge: 'NUEVO CHOFER',
+          badgeColor: 'bg-brand-soft text-brand',
+          titulo: `🛵 Nuevo chofer registrado: ${curr.nombre}`,
+          mensaje: `${currRecord.telefono || 'Sin tel'} · ${currRecord.vehiculo || 'Moto'} · Estado: ${curr.estado}`,
+          urgente: curr.estado === 'pendiente',
+          tab: 'choferes',
+          dedupeKey: `chofer_create_${currRecord.id}`,
+          ntfyTag: 'motorcycle'
+        });
+        return;
+      }
+      if (!prev.solicito_codigo && curr.solicito_codigo) {
+        emitirNotificacion({
+          eventKey: 'chofer_evento',
+          categoria: 'choferes',
+          tipoSonido: 'pago_tienda',
+          badge: 'CÓDIGO CHOFER',
+          badgeColor: 'bg-danger-soft text-danger',
+          titulo: `🔑 ${curr.nombre} solicita código de acceso`,
+          mensaje: `Tel: ${currRecord.telefono || 'Sin teléfono'}. Ábrelo en Choferes para autorizar.`,
+          urgente: true,
+          tab: 'choferes',
+          dedupeKey: `chofer_cod_${currRecord.id}_${Date.now().toString().slice(0, -4)}`,
+          ntfyTag: 'key'
+        });
+      }
+      if (prev.estado !== curr.estado) {
+        emitirNotificacion({
+          eventKey: 'chofer_evento',
+          categoria: 'choferes',
+          tipoSonido: 'movimiento',
+          badge: 'CHOFER',
+          badgeColor: curr.estado === 'autorizado' ? 'bg-ok-soft text-ok' : 'bg-warn-soft text-warn',
+          titulo: `Chofer ${curr.nombre}: ${curr.estado.toUpperCase()}`,
+          mensaje: `Cambio de estado de cuenta (${currRecord.vehiculo || 'Moto'}).`,
+          urgente: false,
+          tab: 'choferes',
+          dedupeKey: `chofer_est_${currRecord.id}_${curr.estado}`,
+          ntfyTag: 'motorcycle'
+        });
+      }
+      if (prev.en_linea !== curr.en_linea) {
+        emitirNotificacion({
+          eventKey: 'chofer_evento',
+          categoria: 'choferes',
+          tipoSonido: 'movimiento',
+          badge: curr.en_linea ? 'EN LÍNEA' : 'DESCONECTADO',
+          badgeColor: curr.en_linea ? 'bg-ok-soft text-ok' : 'bg-surface-subtle text-ink-muted',
+          titulo: `${curr.nombre} está ${curr.en_linea ? 'en línea 🟢' : 'offline ⚫'}`,
+          mensaje: `Disponibilidad actualizada en la App Chofer.`,
+          urgente: false,
+          tab: 'choferes',
+          dedupeKey: `chofer_online_${currRecord.id}_${curr.en_linea}`,
+          ntfyTag: curr.en_linea ? 'green_circle' : 'black_circle'
+        });
+      }
+    }
+
+    // ================= CONEXIÓN POCKETBASE =================
     function actualizarEstadoConexion(conectado, texto) {
       const badge = document.getElementById('indicador-conexion-pb');
       const dot = document.getElementById('dot-conexion-pb');
       const lbl = document.getElementById('txt-conexion-pb');
       const lblAuth = document.getElementById('lbl-estado-auth-pb');
       if (conectado) {
-        badge.className = 'inline-flex items-center gap-1.5 text-xs font-medium text-ok';
+        badge.className = 'inline-flex items-center gap-1.5 text-xs font-medium text-ok pr-1';
         dot.className = 'w-1.5 h-1.5 rounded-full bg-ok';
         lbl.textContent = texto || 'En línea';
       } else {
-        badge.className = 'inline-flex items-center gap-1.5 text-xs font-medium text-danger';
+        badge.className = 'inline-flex items-center gap-1.5 text-xs font-medium text-danger pr-1';
         dot.className = 'w-1.5 h-1.5 rounded-full bg-danger';
         lbl.textContent = texto || 'Sin conexión (Local)';
       }
@@ -1399,12 +2764,10 @@
       if (!pb) return false;
       const email = (state.config.pb_admin_email || localStorage.getItem('pf_pb_admin_email') || '').trim();
       const pass = state.config.pb_admin_pass || localStorage.getItem('pf_pb_admin_pass') || '';
-
       if (!email || !pass) {
         pbAuthListo = false;
         return false;
       }
-
       try {
         if (pb.collection && typeof pb.collection === 'function') {
           await pb.collection('_superusers').authWithPassword(email, pass);
@@ -1422,7 +2785,6 @@
           console.warn('Error en login automático de PocketBase:', errLegacy.message || errSuperuser.message);
         }
       }
-
       pbAuthListo = false;
       return false;
     }
@@ -1455,6 +2817,33 @@
       }
     }
 
+    function suscribirColeccionesPB() {
+      if (!pb) return;
+      ['pedidos', 'orders'].forEach(col => {
+        pb.collection(col).unsubscribe('*').catch(() => {});
+        pb.collection(col).subscribe('*', (e) => {
+          sseConectado = true;
+          manejarEventoPedidoTiempoReal(e);
+        }).catch(() => {});
+      });
+
+      ['repartidores', 'choferes'].forEach(col => {
+        pb.collection(col).unsubscribe('*').catch(() => {});
+        pb.collection(col).subscribe('*', () => {
+          cargarChoferes();
+        }).catch(() => {});
+      });
+
+      ['usuarios_clientes', 'tiendas', 'gastos'].forEach(col => {
+        pb.collection(col).unsubscribe('*').catch(() => {});
+        pb.collection(col).subscribe('*', () => {
+          if (col === 'usuarios_clientes') cargarClientes();
+          if (col === 'tiendas') cargarComercios();
+          if (col === 'gastos') cargarGastos().then(actualizarMetricasGenerales);
+        }).catch(() => {});
+      });
+    }
+
     async function inicializarPocketBase() {
       const url = localStorage.getItem('pf_pb_url') || DEFAULT_PB_URL;
       document.getElementById('cfg-pb-url').value = url;
@@ -1471,25 +2860,7 @@
           true,
           logueado ? 'En línea · Admin PB' : 'En línea · PocketBase'
         );
-
-        pb.collection('pedidos').subscribe('*', function (e) {
-          manejarEventoPedidoTiempoReal(e);
-        }).catch(() => {});
-        pb.collection('orders').subscribe('*', function (e) {
-          manejarEventoPedidoTiempoReal(e);
-        }).catch(() => {});
-
-        pb.collection('repartidores').subscribe('*', function () {
-          cargarChoferes();
-        }).catch(() => {});
-        pb.collection('choferes').subscribe('*', function () {
-          cargarChoferes();
-        }).catch(() => {});
-
-        pb.collection('usuarios_clientes').subscribe('*', function () {
-          cargarClientes();
-        }).catch(() => {});
-
+        suscribirColeccionesPB();
       } catch (err) {
         console.warn('Error conectando a PocketBase:', err);
         actualizarEstadoConexion(false, 'Reconectando PB...');
@@ -1526,7 +2897,7 @@
       }
     }
 
-    async function cargarPedidos(silencioso = false) {
+    async function cargarPedidos() {
       let records = [];
       let encontrado = false;
       for (const col of ['pedidos', 'orders']) {
@@ -1542,21 +2913,36 @@
       }
       if (!encontrado) return;
 
-      const anterioresIds = new Set(state.pedidos.map(p => p.id));
       state.pedidos = records;
       actualizarEstadoConexion(true, pbAuthListo ? 'En línea · Admin PB' : 'En línea · PocketBase');
 
-      records.forEach(p => {
-        if (!silencioso && !anterioresIds.has(p.id) && p.estado === 'pendiente' && !idsPedidosNotificados.has(p.id)) {
-          idsPedidosNotificados.add(p.id);
-          dispararAlertaNuevoPedido(p);
+      // Detectar nuevos pedidos y CUALQUIER cambio aunque venga del polling (silencioso)
+      if (!snapshots.pedidosInit) {
+        records.forEach(p => {
+          snapshots.pedidos.set(p.id, snapshotPedido(p));
+          const solicitaPago = p.solicita_pago_tienda === true || p.estado_pago_tienda === 'pendiente_admin' || p.reembolso_pendiente === true;
+          if (solicitaPago && !p.pago_tienda_confirmado && !idsPagosMostradosModal.has(p.id)) {
+            idsPagosMostradosModal.add(p.id);
+            dispararAlertaPagoTienda(p);
+          }
+        });
+        snapshots.pedidosInit = true;
+      } else {
+        const vistos = new Set();
+        records.forEach(p => {
+          vistos.add(p.id);
+          const prev = snapshots.pedidos.get(p.id);
+          if (!prev) {
+            evaluarNuevoPedido(p);
+          } else {
+            evaluarCambiosPedido(prev, p);
+          }
+          snapshots.pedidos.set(p.id, snapshotPedido(p));
+        });
+        for (const idViejo of Array.from(snapshots.pedidos.keys())) {
+          if (!vistos.has(idViejo)) snapshots.pedidos.delete(idViejo);
         }
-        const solicitaPago = p.solicita_pago_tienda === true || p.estado_pago_tienda === 'pendiente_admin' || p.reembolso_pendiente === true;
-        if (solicitaPago && !p.pago_tienda_confirmado && !idsPagosNotificados.has(p.id)) {
-          idsPagosNotificados.add(p.id);
-          dispararAlertaPagoTienda(p);
-        }
-      });
+      }
 
       renderizarTablaPedidos();
       verificarPedidosSinChofer();
@@ -1565,26 +2951,44 @@
     function manejarEventoPedidoTiempoReal(e) {
       const p = e.record;
       const idx = state.pedidos.findIndex(item => item.id === p.id);
+
       if (e.action === 'create') {
-        state.pedidos.unshift(p);
-        if (!idsPedidosNotificados.has(p.id)) {
-          idsPedidosNotificados.add(p.id);
-          dispararAlertaNuevoPedido(p);
+        if (idx === -1) state.pedidos.unshift(p);
+        else state.pedidos[idx] = p;
+        if (!snapshots.pedidos.has(p.id)) {
+          evaluarNuevoPedido(p);
         }
+        snapshots.pedidos.set(p.id, snapshotPedido(p));
       } else if (e.action === 'update') {
+        const prev = snapshots.pedidos.get(p.id);
         if (idx !== -1) state.pedidos[idx] = p;
         else state.pedidos.unshift(p);
 
-        const solicitaPago = p.solicita_pago_tienda === true || p.estado_pago_tienda === 'pendiente_admin' || p.reembolso_pendiente === true;
-        if (solicitaPago && !p.pago_tienda_confirmado && !idsPagosNotificados.has(p.id)) {
-          idsPagosNotificados.add(p.id);
-          dispararAlertaPagoTienda(p);
-        }
+        if (prev) evaluarCambiosPedido(prev, p);
+        snapshots.pedidos.set(p.id, snapshotPedido(p));
+
         if (pedidoSeleccionadoId === p.id) {
           abrirModalDetallePedido(p.id);
         }
       } else if (e.action === 'delete') {
+        const prev = snapshots.pedidos.get(p.id);
         state.pedidos = state.pedidos.filter(item => item.id !== p.id);
+        snapshots.pedidos.delete(p.id);
+        if (prev) {
+          emitirNotificacion({
+            eventKey: 'estado_pedido',
+            categoria: 'pedidos',
+            tipoSonido: 'cancelado',
+            badge: 'ELIMINADA',
+            badgeColor: 'bg-danger-soft text-danger',
+            titulo: `Orden ${codigoOrden(p)} fue eliminada`,
+            mensaje: `Cliente: ${p.cliente_nombre || p.cliente || 'Cliente'}`,
+            urgente: false,
+            tab: 'pedidos',
+            dedupeKey: `pedido_del_${p.id}`,
+            ntfyTag: 'wastebasket'
+          });
+        }
       }
 
       renderizarTablaPedidos();
@@ -1594,7 +2998,7 @@
 
     function dispararAlertaNuevoPedido(p) {
       pedidoAlertaNuevoId = p.id;
-      const codigo = p.codigo || p.orden || p.numero_orden || ('#' + p.id.slice(-5).toUpperCase());
+      const codigo = codigoOrden(p);
       const total = Number(p.total || p.monto_total || 0).toFixed(2);
       const fh = formatearFechaHoraExactaAdmin(p);
       document.getElementById('txt-alerta-orden-id').textContent = `Orden ${codigo}`;
@@ -1606,13 +3010,6 @@
       document.getElementById('txt-alerta-dir').textContent = p.direccion_entrega || p.direccion || p.destino || 'Nirgua';
 
       document.getElementById('modal-alerta-nuevo-pedido-admin').classList.remove('hidden');
-      if (typeof mostrarNotificacionLocalOS === 'function') {
-        mostrarNotificacionLocalOS(
-          `🚨 Nueva Orden ${codigo} ($${total})`,
-          `${p.cliente_nombre || p.cliente || 'Cliente'} • ${p.direccion_entrega || p.direccion || p.destino || 'Nirgua'}`,
-          p.id
-        );
-      }
       if (state.config.auto_abrir_ws) {
         abrirNotificacionPedidoEnWhatsAppAdmin();
       }
@@ -1630,13 +3027,13 @@
     function abrirNotificacionPedidoEnWhatsAppAdmin() {
       const p = state.pedidos.find(x => x.id === pedidoAlertaNuevoId);
       if (!p) return;
-      const codigo = p.codigo || p.orden || ('#' + p.id.slice(-5).toUpperCase());
+      const codigo = codigoOrden(p);
       const fh = formatearFechaHoraExactaAdmin(p).completa;
       const msg = `🚨 *NUEVA ORDEN PEDIDOS FLASH (${codigo})*%0A` +
                   `🕒 *Fecha/Hora:* ${encodeURIComponent(fh)}%0A` +
-                  `👤 *Cliente:* ${p.cliente_nombre || p.cliente || 'Cliente'} (${p.cliente_telefono || p.telefono || ''})%0A` +
-                  `🏪 *Local/Tipo:* ${p.tienda_nombre || p.tiendaNombre || p.tipo_servicio || p.tipoServicio || 'General'}%0A` +
-                  `📍 *Destino:* ${p.direccion_entrega || p.direccion || p.destino || 'Nirgua'}%0A` +
+                  `👤 *Cliente:* ${encodeURIComponent(p.cliente_nombre || p.cliente || 'Cliente')} (${encodeURIComponent(p.cliente_telefono || p.telefono || '')})%0A` +
+                  `🏪 *Local/Tipo:* ${encodeURIComponent(p.tienda_nombre || p.tiendaNombre || p.tipo_servicio || p.tipoServicio || 'General')}%0A` +
+                  `📍 *Destino:* ${encodeURIComponent(p.direccion_entrega || p.direccion || p.destino || 'Nirgua')}%0A` +
                   `💰 *Total:* $${Number(p.total || 0).toFixed(2)}`;
       const wsAdmin = formatearTelefonoWS(state.config.whatsapp_admin);
       window.open(`https://wa.me/${wsAdmin}?text=${msg}`, '_blank');
@@ -1710,8 +3107,7 @@
       }
 
       actualizarMetricasGenerales();
-      const codigo = p.codigo || p.orden || ('#' + p.id.slice(-5).toUpperCase());
-      mostrarToast(`Orden ${codigo} marcada como completada`, '✅');
+      mostrarToast(`Orden ${codigoOrden(p)} marcada como completada`, '✅');
 
       if (pedidoSeleccionadoId === pedidoId) {
         abrirModalDetallePedido(pedidoId);
@@ -1754,7 +3150,7 @@
       }
 
       tbody.innerHTML = filtrados.map(p => {
-        const codigo = p.codigo || p.orden || ('#' + p.id.slice(-5).toUpperCase());
+        const codigo = codigoOrden(p);
         const est = (p.estado || 'pendiente').toLowerCase();
         const total = Number(p.total || p.monto_total || 0).toFixed(2);
         const tipo = p.tipo_servicio || p.tipoServicio || (p.es_carrera ? 'Carrera Taxi/Moto' : 'Delivery / Compras');
@@ -1869,7 +3265,10 @@
     async function actualizarOrdenPB(pedidoId, payload) {
       const idx = state.pedidos.findIndex(p => p.id === pedidoId);
       if (idx !== -1) {
+        const prevSnap = snapshots.pedidos.get(pedidoId);
         state.pedidos[idx] = { ...state.pedidos[idx], ...payload };
+        if (prevSnap) evaluarCambiosPedido(prevSnap, state.pedidos[idx]);
+        snapshots.pedidos.set(pedidoId, snapshotPedido(state.pedidos[idx]));
         renderizarTablaPedidos();
         verificarPedidosSinChofer();
       }
@@ -1890,29 +3289,26 @@
       if (!p) return;
       pedidoSeleccionadoId = p.id;
 
-      const codigo = p.codigo || p.orden || ('#' + p.id.slice(-5).toUpperCase());
+      const codigo = codigoOrden(p);
+      const clienteNom = p.cliente_nombre || p.cliente || 'Cliente';
       const fh = formatearFechaHoraExactaAdmin(p).completa;
       document.getElementById('adm-modal-orden-id').textContent = `Orden ${codigo}`;
       document.getElementById('adm-modal-fecha').textContent = fh;
       document.getElementById('adm-modal-fecha-detalle').textContent = fh;
-      document.getElementById('adm-modal-cliente').textContent = p.cliente_nombre || p.cliente || 'Cliente';
+      document.getElementById('adm-modal-cliente').textContent = clienteNom;
       document.getElementById('adm-modal-telefono').textContent = p.cliente_telefono || p.telefono || 'Sin teléfono';
       document.getElementById('adm-modal-direccion').textContent = p.direccion_entrega || p.direccion || p.destino || 'Nirgua';
 
       const est = (p.estado || 'pendiente').toLowerCase();
       const btnCompletarModal = document.getElementById('adm-btn-completar-manual');
-      if (btnCompletarModal) {
-        btnCompletarModal.classList.toggle('hidden', est === 'entregado');
-      }
+      if (btnCompletarModal) btnCompletarModal.classList.toggle('hidden', est === 'entregado');
 
       const pasoIdx = { pendiente: 0, aceptado: 1, en_local: 2, en_camino: 3, entregado: 4 }[est] || 0;
       for (let i = 1; i <= 4; i++) {
         const el = document.getElementById('adm-step-' + i);
-        if (i <= pasoIdx) {
-          el.className = 'p-1.5 rounded bg-ok-soft text-ok border border-ok/30 font-semibold';
-        } else {
-          el.className = 'p-1.5 rounded bg-surface text-ink-muted border border-line';
-        }
+        el.className = i <= pasoIdx
+          ? 'p-1.5 rounded bg-ok-soft text-ok border border-ok/30 font-semibold'
+          : 'p-1.5 rounded bg-surface text-ink-muted border border-line';
       }
 
       const latCli = Number(p.cliente_lat || p.destinoLat || p.destino_lat || p.lat || NIRGUA_CENTRO_COORDS[0]);
@@ -2021,7 +3417,7 @@
       const tienda = state.comercios.find(t => t.id === tiendaId);
 
       const payload = {
-        estado: estado,
+        estado,
         tienda_id: tiendaId || '',
         tienda_nombre: document.getElementById('adm-input-tienda-nom').value.trim() || (tienda ? tienda.nombre : ''),
         tienda_direccion: document.getElementById('adm-input-tienda-dir').value.trim() || (tienda ? tienda.direccion : ''),
@@ -2054,16 +3450,16 @@
       const p = state.pedidos.find(x => x.id === pedidoId);
       if (!p) return;
       const chofer = state.choferes.find(c => c.id === p.chofer_id);
-      const codigo = p.codigo || p.orden || ('#' + p.id.slice(-5).toUpperCase());
+      const codigo = codigoOrden(p);
       const latCli = p.cliente_lat || p.destinoLat || p.destino_lat || p.lat || NIRGUA_CENTRO_COORDS[0];
       const lngCli = p.cliente_lng || p.destinoLng || p.destino_lng || p.lng || NIRGUA_CENTRO_COORDS[1];
       const fh = formatearFechaHoraExactaAdmin(p).completa;
 
       const msg = `⚡ *PEDIDOS FLASH NIRGUA - ORDEN ${codigo}*%0A` +
                   `🕒 *Fecha/Hora:* ${encodeURIComponent(fh)}%0A` +
-                  `🏪 *Punto A (Comercio):* ${p.tienda_nombre || p.tiendaNombre || 'Por confirmar'} (${p.tienda_direccion || 'Nirgua'})%0A` +
-                  `👤 *Punto B (Cliente):* ${p.cliente_nombre || p.cliente || 'Cliente'} - Tel: ${p.cliente_telefono || p.telefono || ''}%0A` +
-                  `📍 *Dirección Entrega:* ${p.direccion_entrega || p.direccion || p.destino || 'Nirgua'}%0A` +
+                  `🏪 *Punto A (Comercio):* ${encodeURIComponent(p.tienda_nombre || p.tiendaNombre || 'Por confirmar')} (${encodeURIComponent(p.tienda_direccion || 'Nirgua')})%0A` +
+                  `👤 *Punto B (Cliente):* ${encodeURIComponent(p.cliente_nombre || p.cliente || 'Cliente')} - Tel: ${encodeURIComponent(p.cliente_telefono || p.telefono || '')}%0A` +
+                  `📍 *Dirección Entrega:* ${encodeURIComponent(p.direccion_entrega || p.direccion || p.destino || 'Nirgua')}%0A` +
                   `🗺️ *GPS Cliente:* https://maps.google.com/?q=${latCli},${lngCli}%0A` +
                   `💰 *Total a Cobrar/Orden:* $${Number(p.total || 0).toFixed(2)}`;
 
@@ -2078,10 +3474,10 @@
         mostrarToast('El cliente no tiene teléfono registrado', '⚠️');
         return;
       }
-      const codigo = p.codigo || p.orden || ('#' + p.id.slice(-5).toUpperCase());
+      const codigo = codigoOrden(p);
       const choferNom = p.chofer_nombre || p.chofer;
       const choferTxt = choferNom ? `Tu repartidor asignado es *${choferNom}* (${p.chofer_vehiculo || 'Moto'}).` : 'Estamos asignando tu repartidor Flash.';
-      const msg = `⚡ *PEDIDOS FLASH NIRGUA*%0A¡Hola ${p.cliente_nombre || p.cliente || ''}! Tu orden *${codigo}* está en estado: *${(p.estado || 'en proceso').toUpperCase()}*.%0A${choferTxt}`;
+      const msg = `⚡ *PEDIDOS FLASH NIRGUA*%0A¡Hola ${encodeURIComponent(p.cliente_nombre || p.cliente || '')}! Tu orden *${codigo}* está en estado: *${(p.estado || 'en proceso').toUpperCase()}*.%0A${encodeURIComponent(choferTxt)}`;
       window.open(`https://wa.me/${formatearTelefonoWS(tel)}?text=${msg}`, '_blank');
     }
 
@@ -2145,7 +3541,7 @@
       mostrarToast('Datos de Pago Móvil copiados', '📋');
     }
 
-    // ================= CHOFERES: DIRECTORIO, BALANCES SEPARADOS & GPS =================
+    // ================= CHOFERES =================
     async function cargarChoferes() {
       if (!pb) return;
       let mejorLista = null;
@@ -2162,6 +3558,16 @@
       }
       if (mejorLista !== null) {
         window._coleccionChoferesActiva = mejorCol;
+        if (!snapshots.choferesInit) {
+          mejorLista.forEach(c => snapshots.choferes.set(c.id, snapshotChofer(c)));
+          snapshots.choferesInit = true;
+        } else {
+          mejorLista.forEach(c => {
+            const prev = snapshots.choferes.get(c.id);
+            evaluarCambiosChofer(prev, c);
+            snapshots.choferes.set(c.id, snapshotChofer(c));
+          });
+        }
         state.choferes = mejorLista;
         document.getElementById('cant-admin-choferes-badge').textContent = mejorLista.length;
         const activosGPS = mejorLista.filter(c => c.en_linea || c.enLinea || (c.lat && c.lng)).length;
@@ -2177,7 +3583,6 @@
         return;
       }
 
-      // Ordenar para mostrar primero los pendientes o que solicitan código
       const ordenados = [...state.choferes].sort((a, b) => {
         const aPend = (a.estado === 'pendiente' || !a.estado || a.solicito_codigo) ? 1 : 0;
         const bPend = (b.estado === 'pendiente' || !b.estado || b.solicito_codigo) ? 1 : 0;
@@ -2266,10 +3671,7 @@
       if (!pb || !choferId) return;
       const col = window._coleccionChoferesActiva || 'choferes';
       try {
-        await ejecutarConReauthPB(() => pb.collection(col).update(choferId, {
-          estado: 'autorizado',
-          solicito_codigo: false
-        }));
+        await ejecutarConReauthPB(() => pb.collection(col).update(choferId, { estado: 'autorizado', solicito_codigo: false }));
         await cargarChoferes();
         mostrarToast('Chofer autorizado y habilitado en tiempo real', '✅');
       } catch (err) {
@@ -2283,8 +3685,8 @@
       const codigo = c.codigoAceptacion || c.codigo || 'FLASH';
       const tel = formatearTelefonoWS(c.telefono);
       const msg = c.estado === 'pendiente' || !c.estado
-        ? `🛵 *PEDIDOS FLASH NIRGUA*%0A¡Hola *${c.nombre}*! Tu código de activación para ingresar a la App de Choferes es: *${codigo}*%0A%0AIngrésalo en la pantalla de verificación para activar tu turno.`
-        : `🛵 *PEDIDOS FLASH NIRGUA*%0A¡Hola *${c.nombre}*! Tu cuenta ya está *AUTORIZADA* (Código: *${codigo}*).`;
+        ? `🛵 *PEDIDOS FLASH NIRGUA*%0A¡Hola *${encodeURIComponent(c.nombre)}*! Tu código de activación para ingresar a la App de Choferes es: *${codigo}*%0A%0AIngrésalo en la pantalla de verificación para activar tu turno.`
+        : `🛵 *PEDIDOS FLASH NIRGUA*%0A¡Hola *${encodeURIComponent(c.nombre)}*! Tu cuenta ya está *AUTORIZADA* (Código: *${codigo}*).`;
       window.open(`https://wa.me/${tel}?text=${msg}`, '_blank');
     }
 
@@ -2350,6 +3752,29 @@
       if (!pb) return;
       try {
         const records = await getFullListSafe('usuarios_clientes', '-created');
+        if (!snapshots.clientesInit) {
+          records.forEach(c => snapshots.clientes.set(c.id, true));
+          snapshots.clientesInit = true;
+        } else {
+          records.forEach(c => {
+            if (!snapshots.clientes.has(c.id)) {
+              snapshots.clientes.set(c.id, true);
+              emitirNotificacion({
+                eventKey: 'cliente_nuevo',
+                categoria: 'clientes',
+                tipoSonido: 'movimiento',
+                badge: 'NUEVO CLIENTE',
+                badgeColor: 'bg-ok-soft text-ok',
+                titulo: `👤 Nuevo cliente: ${c.nombre || 'Cliente Flash'}`,
+                mensaje: `${c.telefono || 'Sin tel'} · ${c.direccion || 'Nirgua'}`,
+                urgente: false,
+                tab: 'clientes',
+                dedupeKey: `cli_create_${c.id}`,
+                ntfyTag: 'bust_in_silhouette'
+              });
+            }
+          });
+        }
         state.clientes = records;
         document.getElementById('cant-admin-clientes-badge').textContent = records.length;
         document.getElementById('contador-clientes-registrados').textContent = records.length;
@@ -2358,9 +3783,7 @@
       } catch (e) {}
     }
 
-    function filtrarClientesAdmin() {
-      renderizarClientesAdmin();
-    }
+    function filtrarClientesAdmin() { renderizarClientesAdmin(); }
 
     function renderizarClientesAdmin() {
       const grid = document.getElementById('grid-clientes-registrados');
@@ -2369,12 +3792,10 @@
         if (!q) return true;
         return `${c.nombre || ''} ${c.telefono || ''} ${c.direccion || ''}`.toLowerCase().includes(q);
       });
-
       if (lista.length === 0) {
         grid.innerHTML = `<div class="text-ink-muted text-xs py-8 text-center col-span-full">No hay clientes registrados que coincidan.</div>`;
         return;
       }
-
       grid.innerHTML = lista.map(c => `
         <div class="bg-surface-subtle border border-line rounded-lg p-3.5 flex justify-between items-center gap-2">
           <div>
@@ -2389,7 +3810,7 @@
       `).join('');
     }
 
-    // ================= TARIFAS DE TRANSPORTE =================
+    // ================= TARIFAS =================
     async function cargarTarifas() {
       if (!pb) return;
       for (const col of ['configuracion_tarifas', 'tarifas']) {
@@ -2424,7 +3845,6 @@
         carro_activo: document.getElementById('tarifa-carro-activo').checked
       };
       state.tarifas = { ...state.tarifas, ...payload };
-
       if (pb) {
         const col = window._coleccionTarifasActiva || 'configuracion_tarifas';
         try {
@@ -2440,23 +3860,16 @@
       mostrarToast('Tarifas actualizadas en tiempo real para Cliente, Chofer y Mini Flash', '🚖');
     }
 
-    // ================= CATÁLOGO DE PRODUCTOS =================
+    // ================= CATÁLOGO =================
     async function cargarProductos() {
       if (!pb) return;
       try {
-        const records = await ejecutarConReauthPB(() =>
-          getFullListSafe('catalogo_flash', 'nombre')
-        );
-        if (records.length > 0) {
-          state.productos = records;
-        } else {
-          cargarRespaldoLocal();
-        }
+        const records = await ejecutarConReauthPB(() => getFullListSafe('catalogo_flash', 'nombre'));
+        if (records.length > 0) state.productos = records;
+        else cargarRespaldoLocal();
         document.getElementById('cant-admin-prods-badge').textContent = state.productos.length;
         renderizarCatalogoAdmin();
-      } catch (e) {
-        cargarRespaldoLocal();
-      }
+      } catch (e) { cargarRespaldoLocal(); }
     }
 
     function filtrarCategoriaCatalogo(cat) {
@@ -2469,9 +3882,7 @@
       renderizarCatalogoAdmin();
     }
 
-    function filtrarCatalogoAdmin() {
-      renderizarCatalogoAdmin();
-    }
+    function filtrarCatalogoAdmin() { renderizarCatalogoAdmin(); }
 
     function renderizarCatalogoAdmin() {
       const grid = document.getElementById('grid-catalogo-admin');
@@ -2506,16 +3917,11 @@
       const nuevoPrecio = parseFloat(inp.value) || 0;
       const prod = state.productos.find(x => x.id === prodId);
       if (prod) { prod.precio = nuevoPrecio; prod.precioBase = nuevoPrecio; }
-
       if (pb) {
         try {
-          await ejecutarConReauthPB(() =>
-            pb.collection('catalogo_flash').update(prodId, { precio: nuevoPrecio, precioBase: nuevoPrecio })
-          );
+          await ejecutarConReauthPB(() => pb.collection('catalogo_flash').update(prodId, { precio: nuevoPrecio, precioBase: nuevoPrecio }));
           mostrarToast('Precio actualizado en PocketBase', '🏷️');
-        } catch (e) {
-          mostrarToast('Precio actualizado localmente', '🏷️');
-        }
+        } catch (e) { mostrarToast('Precio actualizado localmente', '🏷️'); }
       }
     }
 
@@ -2543,11 +3949,34 @@
       mostrarToast('Producto agregado al catálogo', '✅');
     }
 
-    // ================= COMERCIOS Y TIENDAS ALIADAS =================
+    // ================= COMERCIOS =================
     async function cargarComercios() {
       if (!pb) return;
       try {
         const records = await getFullListSafe('tiendas', 'nombre');
+        if (!snapshots.comerciosInit) {
+          records.forEach(c => snapshots.comercios.set(c.id, true));
+          snapshots.comerciosInit = true;
+        } else {
+          records.forEach(c => {
+            if (!snapshots.comercios.has(c.id)) {
+              snapshots.comercios.set(c.id, true);
+              emitirNotificacion({
+                eventKey: 'otros',
+                categoria: 'pedidos',
+                tipoSonido: 'movimiento',
+                badge: 'COMERCIO',
+                badgeColor: 'bg-info-soft text-info',
+                titulo: `🏪 Nuevo comercio: ${c.nombre || 'Local'}`,
+                mensaje: `${c.categoria || 'Comercio'} · ${c.direccion || 'Nirgua'}`,
+                urgente: false,
+                tab: 'comercios',
+                dedupeKey: `com_create_${c.id}`,
+                ntfyTag: 'convenience_store'
+              });
+            }
+          });
+        }
         state.comercios = records;
         document.getElementById('cant-admin-comercios-badge').textContent = records.length;
         renderizarComerciosAdmin();
@@ -2557,7 +3986,6 @@
     function renderizarComerciosAdmin() {
       const gridCompra = document.getElementById('grid-comercios-compra-admin');
       const gridTiendas = document.getElementById('grid-tiendas-admin');
-
       const compras = state.comercios.filter(c => c.tipo !== 'aliado_comida');
       const comidas = state.comercios.filter(c => c.tipo === 'aliado_comida' || c.categoria === 'comida');
 
@@ -2630,9 +4058,30 @@
     async function cargarGastos() {
       if (!pb) return;
       try {
-        const records = await ejecutarConReauthPB(() =>
-          getFullListSafe('gastos', '-created')
-        );
+        const records = await ejecutarConReauthPB(() => getFullListSafe('gastos', '-created'));
+        if (!snapshots.gastosInit) {
+          records.forEach(g => snapshots.gastos.set(g.id, true));
+          snapshots.gastosInit = true;
+        } else {
+          records.forEach(g => {
+            if (!snapshots.gastos.has(g.id)) {
+              snapshots.gastos.set(g.id, true);
+              emitirNotificacion({
+                eventKey: 'otros',
+                categoria: 'pagos',
+                tipoSonido: 'movimiento',
+                badge: 'GASTO',
+                badgeColor: 'bg-danger-soft text-danger',
+                titulo: `🧾 Nuevo gasto: -$${Number(g.monto || 0).toFixed(2)}`,
+                mensaje: `${g.concepto || 'Sin concepto'} (${g.categoria || 'operativo'})`,
+                urgente: false,
+                tab: 'gastos',
+                dedupeKey: `gasto_create_${g.id}`,
+                ntfyTag: 'receipt'
+              });
+            }
+          });
+        }
         state.gastos = records;
         renderizarGastosAdmin();
       } catch (e) {}
@@ -2642,7 +4091,6 @@
       const lista = document.getElementById('lista-gastos-admin');
       const total = state.gastos.reduce((acc, g) => acc + Number(g.monto || 0), 0);
       document.getElementById('lbl-total-gastos-lista').textContent = `$${total.toFixed(2)}`;
-
       if (state.gastos.length === 0) {
         lista.innerHTML = '<div class="text-ink-muted text-xs py-6 text-center">No hay gastos registrados.</div>';
         return;
@@ -2692,7 +4140,7 @@
       document.getElementById('metrica-reembolsos-pendientes').textContent = `$${reembolsosPend.toFixed(2)}`;
     }
 
-    // ================= MAPAS UNIFICADOS CON EL DISEÑO DE LA APP =================
+    // ================= MAPAS =================
     function crearPinAdminUnificado(tipo, etiqueta) {
       const claseTipo = tipo === 'destino' ? 'destino' : (tipo === 'chofer' ? 'chofer' : 'origen');
       const badgeClass = tipo === 'destino' ? 'pf-pin-badge destino' : (tipo === 'chofer' ? 'pf-pin-badge chofer' : 'pf-pin-badge');
@@ -2701,7 +4149,6 @@
         : (tipo === 'chofer'
             ? `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6h-5l-2 5h8l2-5z"/><path d="M12 6V4h3"/></svg>`
             : `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/></svg>`);
-
       return L.divIcon({
         className: 'pf-custom-div-icon',
         html: `
@@ -2721,14 +4168,10 @@
     function aplicarCapaMapaApp(mapInstance, usarSatelite = false) {
       if (!mapInstance || typeof L === 'undefined') return;
       let fallosTiles = 0;
-
       ['_capaCalles', '_capaSatelite', '_capaOsmRespaldo'].forEach(k => {
-        if (mapInstance[k] && mapInstance.hasLayer(mapInstance[k])) {
-          mapInstance.removeLayer(mapInstance[k]);
-        }
+        if (mapInstance[k] && mapInstance.hasLayer(mapInstance[k])) mapInstance.removeLayer(mapInstance[k]);
         mapInstance[k] = null;
       });
-
       if (usarSatelite) {
         mapInstance._capaSatelite = L.tileLayer(CAPAS_MAPA_FLASH.googleHibrido, { maxZoom: 20 }).addTo(mapInstance);
       } else {
@@ -2748,18 +4191,14 @@
       vistaRadarSatelite = !vistaRadarSatelite;
       const lbl = document.getElementById('txt-radar-vista-mapa');
       if (lbl) lbl.textContent = vistaRadarSatelite ? 'Calles' : 'Satélite';
-      if (mapaRadarAdmin) {
-        aplicarCapaMapaApp(mapaRadarAdmin, vistaRadarSatelite);
-      }
+      if (mapaRadarAdmin) aplicarCapaMapaApp(mapaRadarAdmin, vistaRadarSatelite);
     }
 
     function alternarVistaMapaModal() {
       vistaModalSatelite = !vistaModalSatelite;
       const lbl = document.getElementById('txt-modal-vista-mapa');
       if (lbl) lbl.textContent = vistaModalSatelite ? 'Calles' : 'Satélite';
-      if (mapaModalOrden) {
-        aplicarCapaMapaApp(mapaModalOrden, vistaModalSatelite);
-      }
+      if (mapaModalOrden) aplicarCapaMapaApp(mapaModalOrden, vistaModalSatelite);
     }
 
     function inicializarRadarAdmin() {
@@ -2786,8 +4225,7 @@
       state.choferes.forEach(c => {
         if (c.lat && c.lng) {
           choferesGPS++;
-          const iconChofer = crearPinAdminUnificado('chofer', (c.nombre || 'Chofer').split(' ')[0]);
-          L.marker([Number(c.lat), Number(c.lng)], { icon: iconChofer })
+          L.marker([Number(c.lat), Number(c.lng)], { icon: crearPinAdminUnificado('chofer', (c.nombre || 'Chofer').split(' ')[0]) })
             .bindPopup(`<b>🛵 ${c.nombre}</b><br>${c.vehiculo || 'Moto'} • ${c.en_linea ? 'En línea' : 'Última pos.'}`)
             .addTo(capaMarcadoresRadar);
         }
@@ -2804,15 +4242,13 @@
 
         if (latA && lngA) {
           puntosA++;
-          const iconA = crearPinAdminUnificado('origen', 'Salida');
-          L.marker([Number(latA), Number(lngA)], { icon: iconA })
-            .bindPopup(`<b>🏪 Punto A: ${p.tienda_nombre || p.tiendaNombre || 'Comercio'}</b><br>Orden: ${p.codigo || p.orden || p.id.slice(-5)}`)
+          L.marker([Number(latA), Number(lngA)], { icon: crearPinAdminUnificado('origen', 'Salida') })
+            .bindPopup(`<b>🏪 Punto A: ${p.tienda_nombre || p.tiendaNombre || 'Comercio'}</b><br>Orden: ${codigoOrden(p)}`)
             .addTo(capaMarcadoresRadar);
         }
         if (latB && lngB) {
           puntosB++;
-          const iconB = crearPinAdminUnificado('destino', 'Destino');
-          L.marker([Number(latB), Number(lngB)], { icon: iconB })
+          L.marker([Number(latB), Number(lngB)], { icon: crearPinAdminUnificado('destino', 'Destino') })
             .bindPopup(`<b>👤 Cliente: ${p.cliente_nombre || p.cliente || 'Cliente'}</b><br>${p.direccion_entrega || p.direccion || ''}`)
             .addTo(capaMarcadoresRadar);
         }
@@ -2838,27 +4274,21 @@
         mapaModalOrden.invalidateSize();
         capaMarcadoresModal.clearLayers();
       }
-
-      const iconA = crearPinAdminUnificado('origen', 'Salida');
-      const iconB = crearPinAdminUnificado('destino', 'Destino');
-
-      L.marker([latA, lngA], { icon: iconA }).bindPopup(`🏪 ${nomA}`).addTo(capaMarcadoresModal);
-      L.marker([latB, lngB], { icon: iconB }).bindPopup(`👤 ${nomB}`).addTo(capaMarcadoresModal);
-
+      L.marker([latA, lngA], { icon: crearPinAdminUnificado('origen', 'Salida') }).bindPopup(`🏪 ${nomA}`).addTo(capaMarcadoresModal);
+      L.marker([latB, lngB], { icon: crearPinAdminUnificado('destino', 'Destino') }).bindPopup(`👤 ${nomB}`).addTo(capaMarcadoresModal);
       const coords = [[latA, lngA], [latB, lngB]];
       L.polyline(coords, { color: '#0B1E36', weight: 7, opacity: 0.22, lineCap: 'round' }).addTo(capaMarcadoresModal);
       const ruta = L.polyline(coords, { color: '#FF4B3A', weight: 4.5, opacity: 0.95, dashArray: '7, 7', lineCap: 'round' }).addTo(capaMarcadoresModal);
-      try {
-        mapaModalOrden.fitBounds(ruta.getBounds(), { padding: [30, 30], maxZoom: 17 });
-      } catch (e) {}
+      try { mapaModalOrden.fitBounds(ruta.getBounds(), { padding: [30, 30], maxZoom: 17 }); } catch (e) {}
     }
 
-    // ================= NAVEGACIÓN ENTRE PESTAÑAS & CONFIGURACIÓN =================
+    // ================= NAVEGACIÓN & AJUSTES =================
     function cambiarPestana(tab) {
       const tabs = ['pedidos', 'tarifas', 'clientes', 'choferes', 'radar', 'productos', 'comercios', 'gastos', 'ajustes'];
       tabs.forEach(t => {
         const sec = document.getElementById('sec-admin-' + t);
         const btn = document.getElementById('tab-admin-' + t);
+        if (!sec || !btn) return;
         if (t === tab) {
           sec.classList.remove('hidden');
           btn.setAttribute('aria-current', 'page');
@@ -2875,10 +4305,7 @@
       });
 
       const titleEl = document.getElementById('page-title');
-      if (titleEl && SECTION_TITLES[tab]) {
-        titleEl.textContent = SECTION_TITLES[tab];
-      }
-
+      if (titleEl && SECTION_TITLES[tab]) titleEl.textContent = SECTION_TITLES[tab];
       if (tab === 'radar') inicializarRadarAdmin();
     }
 
@@ -2887,14 +4314,11 @@
       const nuevaUrl = document.getElementById('cfg-pb-url').value.trim().replace(/\/$/, '');
       const adminEmail = document.getElementById('cfg-pb-admin-email').value.trim();
       const adminPass = document.getElementById('cfg-pb-admin-pass').value;
-
       localStorage.setItem('pf_pb_url', nuevaUrl);
       localStorage.setItem('pf_pb_admin_email', adminEmail);
       localStorage.setItem('pf_pb_admin_pass', adminPass);
-
       state.config.pb_admin_email = adminEmail;
       state.config.pb_admin_pass = adminPass;
-
       mostrarToast('Conectando y autenticando en ' + nuevaUrl, '🔌');
       inicializarPocketBase();
     }
@@ -2942,109 +4366,40 @@
       document.getElementById('modal-login-admin').classList.remove('hidden');
     }
 
-
-    // ================= NOTIFICACIONES EN SEGUNDO PLANO (WEB PUSH ADMIN) =================
-    function urlBase64ToUint8Array(base64String) {
-      const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
-      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-      const rawData = window.atob(base64);
-      const outputArray = new Uint8Array(rawData.length);
-      for (let i = 0; i < rawData.length; ++i) {
-        outputArray[i] = rawData.charCodeAt(i);
-      }
-      return outputArray;
-    }
-
-    async function registrarServiceWorkerAdmin() {
-      if (!('serviceWorker' in navigator)) return null;
-      try {
-        const reg = await navigator.serviceWorker.register('./sw.js');
-        navigator.serviceWorker.addEventListener('message', (event) => {
-          if (event.data && event.data.type === 'ABRIR_PEDIDO_ADMIN' && event.data.pedidoId) {
-            if (typeof abrirModalDetallePedido === 'function') {
-              abrirModalDetallePedido(event.data.pedidoId);
-            }
-          }
-        });
-        return reg;
-      } catch (err) {
-        console.warn('No se pudo registrar sw.js:', err);
-        return null;
+    function procesarHashInicial() {
+      const h = window.location.hash || '';
+      if (h.startsWith('#pedido=')) {
+        const id = decodeURIComponent(h.replace('#pedido=', ''));
+        cambiarPestana('pedidos');
+        setTimeout(() => abrirModalDetallePedido(id), 700);
+      } else if (h.startsWith('#tab=')) {
+        const tab = decodeURIComponent(h.replace('#tab=', ''));
+        cambiarPestana(tab);
       }
     }
 
-    async function mostrarNotificacionLocalOS(titulo, cuerpo, pedidoId) {
-      if (!('Notification' in window) || Notification.permission !== 'granted') return;
-      const options = {
-        body: cuerpo,
-        tag: pedidoId ? `pf-orden-${pedidoId}` : 'pf-admin-orden',
-        renotify: true,
-        requireInteraction: true,
-        vibrate: [300, 100, 300],
-        data: { url: './index.html', pedidoId: pedidoId || null }
-      };
-      try {
-        const reg = await navigator.serviceWorker.getRegistration();
-        if (reg && reg.showNotification) {
-          await reg.showNotification(titulo, options);
-        } else {
-          new Notification(titulo, options);
+    // Desbloquear audio al primer clic/toque en la página
+    document.addEventListener('pointerdown', desbloquearAudio, { once: true });
+
+    // Reconectar y refrescar inmediatamente al volver a la pestaña o recuperar internet
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        detenerParpadeoTitulo();
+        aplicarWakeLock();
+        if (pb) {
+          cargarTodosLosDatos(true);
+          suscribirColeccionesPB();
         }
-      } catch (e) {
-        try { new Notification(titulo, options); } catch (_) {}
       }
-    }
-
-    function guardarVapidAdmin(e) {
-      e.preventDefault();
-      const key = (document.getElementById('cfg-vapid-public-key').value || '').trim();
-      localStorage.setItem('pf_vapid_public_key', key);
-      mostrarToast('Clave pública VAPID guardada', '🔑');
-    }
-
-    async function activarNotificacionesSegundoPlanoAdmin() {
-      if (!('Notification' in window)) {
-        mostrarToast('Este navegador no soporta notificaciones', '⚠️');
-        return;
+    });
+    window.addEventListener('focus', detenerParpadeoTitulo);
+    window.addEventListener('online', () => {
+      mostrarToast('Conexión restaurada. Sincronizando movimientos...', '🌐');
+      if (pb) {
+        cargarTodosLosDatos(true);
+        suscribirColeccionesPB();
       }
-      const permiso = await Notification.requestPermission();
-      if (permiso !== 'granted') {
-        mostrarToast('Permiso de notificaciones denegado', '❌');
-        return;
-      }
-
-      const reg = await registrarServiceWorkerAdmin();
-      const inpVapid = document.getElementById('cfg-vapid-public-key');
-      const vapidKey = ((inpVapid && inpVapid.value) || localStorage.getItem('pf_vapid_public_key') || '').trim();
-
-      if (reg && 'pushManager' in reg && vapidKey) {
-        try {
-          const sub = await reg.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: urlBase64ToUint8Array(vapidKey)
-          });
-          localStorage.setItem('pf_admin_push_sub', JSON.stringify(sub));
-          if (pb) {
-            try {
-              await ejecutarConReauthPB(() => pb.collection('push_subscriptions').create({
-                rol: 'admin',
-                endpoint: sub.endpoint,
-                subscription: sub.toJSON ? sub.toJSON() : JSON.parse(JSON.stringify(sub)),
-                activo: true
-              }));
-            } catch (errPb) {
-              console.warn('Crea la colección push_subscriptions en PocketBase para guardar la suscripción:', errPb.message);
-            }
-          }
-          mostrarToast('Push en segundo plano activado para Admin', '🔔');
-        } catch (errSub) {
-          console.warn('Error suscribiendo Web Push:', errSub);
-          mostrarToast('Notificaciones locales activadas (revisa tu clave VAPID)', '🔔');
-        }
-      } else {
-        mostrarToast('Notificaciones locales activadas (pega tu clave VAPID en Ajustes para Push cerrada)', '🔔');
-      }
-    }
+    });
 
     document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('cfg-admin-whatsapp').value = state.config.whatsapp_admin;
@@ -3054,8 +4409,14 @@
       document.getElementById('cfg-pm-cedula').value = state.config.pm_cedula;
       document.getElementById('btn-header-mi-ws').href = `https://wa.me/${formatearTelefonoWS(state.config.whatsapp_admin)}`;
 
+      cargarUIConfigNotificaciones();
+      renderizarCentroNotificaciones();
+      actualizarEstadoUIAlertas();
+      registrarServiceWorker();
+      aplicarWakeLock();
+
       if (window.lucide) lucide.createIcons();
-      inicializarPocketBase();
+      inicializarPocketBase().then(procesarHashInicial);
     });
   </script>
 </body>
